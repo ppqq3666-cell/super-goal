@@ -20,9 +20,6 @@
     },
     "splash": {
       "backgroundColor": "#101a49"
-    },
-    "plugins": [
-      "react-native-webview"
-    ]
+    }
   }
 }
