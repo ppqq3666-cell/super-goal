@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>SUPER GOAL — World Challenge V6</title>
+<title>SUPER GOAL — World Challenge V7</title>
 <meta name="theme-color" content="#101a49">
 <meta name="description" content="SUPER GOAL — لعبة كرة قدم أركيد عربية بشخصيات ومهارات خارقة ومنافسات محلية وأونلاين.">
 <meta name="claude:search" content="SUPER GOAL is an original Arabic 3D cartoon 1v1 side-view head football game. Play against an AI or a friend on one keyboard with touch buttons or keys, super powers, goalkeepers, stadiums, a coin shop and levels.">
@@ -81,6 +81,7 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
     <div class="row"><button data-act="shop">🛒 المتجر والتطوير</button><button data-act="help">❔ التحكم</button></div>
     <div class="row seg"><button id="keeperBtn"></button><button id="timeBtn"></button><button id="sndBtn"></button><button id="talkBtn"></button></div>
     <button class="red" data-act="daily" id="daily">🎁 المكافأة اليومية +100</button>
+    <button class="gold" data-act="missions">📋 المهام اليومية</button>
   </div>
 </div>
 
@@ -165,7 +166,7 @@ const POWERS=[
 const UPS=[{id:'spd',n:'السرعة',ic:'👟'},{id:'jmp',n:'القفز',ic:'🦘'},{id:'pow',n:'القوة',ic:'💪'},{id:'eng',n:'شحن الطاقة',ic:'🔋'}];
 /* ---------- الحفظ ---------- */
 const KEY='supergoal_v1';
-let save={coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},up:{spd:0,jmp:0,pow:0,eng:0},daily:'',diff:1,keeper:true,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
+let save={coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},up:{spd:0,jmp:0,pow:0,eng:0},daily:'',missions:{date:'',goals:0,matches:0,kicks:0,claimed:[]},diff:1,keeper:true,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
 function load(d){if(d&&typeof d==='object')Object.assign(save,d,{up:Object.assign(save.up,d.up||{}),own:d.own||{}})}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
 save.career=Object.assign({matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]},save.career||{});
@@ -302,7 +303,7 @@ function control(p,i,inp,dt){
 function footPos(p){const dur=p.kickPow?.3:.28,ph=p.kickT>0?Math.sin(Math.PI*Math.min(1,(dur-p.kickT)/dur*1.15)*.85):0;return{x:p.x+p.face*(.28+ph*.85),y:p.y+.22+ph*.55,ph}}
 function tryKick(p,i){if(p.kickHit)return;const b=G.ball,f=footPos(p),dx=(b.x-p.x)*p.face,d=Math.hypot(b.x-f.x,b.y-f.y);
  if(d>BR+(p.kickPow?.62:.52)&&!(dx>0&&dx<1.45&&b.y-p.y<1.0&&b.y>p.y-.2))return;
- if(dx<-.2)return;p.kickHit=true;b.last=i;rings.push({x:b.x,y:b.y,t:0,c:p.fire>0?[1,.5,.1]:[1,1,1]});if(p.fire>0||p.kickPow){G.hit=.07;say('power',1,{a:p.ch.n})}p.energy=Math.min(100,p.energy+7);
+ if(dx<-.2)return;p.kickHit=true;if(i===G.me){ensureMissions();save.missions.kicks++;persist()}b.last=i;rings.push({x:b.x,y:b.y,t:0,c:p.fire>0?[1,.5,.1]:[1,1,1]});if(p.fire>0||p.kickPow){G.hit=.07;say('power',1,{a:p.ch.n})}p.energy=Math.min(100,p.energy+7);
  if(p.fire>0){p.fire=0;b.vx=p.face*23;b.vy=3.2;b.fire=1.3;b.fireBy=i;b.hot=1.3;SFX.power();shake=.3;burst(b.x,b.y,[1,.45,.05],30,7)}
  else if(p.kickPow){b.vx=p.face*(14+p.pow);b.vy=4.2+Math.random()*1.5;b.hot=.8;SFX.kick();SFX.power();shake=.18;burst(b.x,b.y,[1,.9,.3],16,6,.4)}
  else{b.vx=p.face*(7.5+p.pow*.7)+p.vx*.35;b.vy=6.2+Math.random()*1.6+Math.max(0,p.vy)*.3;SFX.kick();burst(b.x,b.y,[1,1,1],6,3,.3)}
@@ -374,13 +375,13 @@ function step(dt){
  if(goalPause){G.t-=dt;if(G.t<=0){if(G.golden||G.time<=0)finishCheck();else kickoff(1.2)}return}
  // منع تعليق الكرة
  G.still=Math.hypot(b.vx,b.vy)<1.2||(Math.abs(b.vx)<.8&&b.y>1)?G.still+dt:0;if(G.still>2.5){G.still=0;b.vy=8;b.vx=(b.x>0?-1:1)*(2+Math.random()*3)}
- if(Math.abs(b.x)>FW+BR*.6&&b.y<GH){const scorer=b.x>0?0:1;G.score[scorer]++;G.state='goal';G.t=2.3;
+ if(Math.abs(b.x)>FW+BR*.6&&b.y<GH){const scorer=b.x>0?0:1;G.score[scorer]++;if(scorer===G.me){ensureMissions();save.missions.goals++;persist()}G.state='goal';G.t=2.3;
   {const own=b.last===1-scorer,me=G.score[scorer],him=G.score[1-scorer];if((G.mode==='ai'||G.mode==='cup')&&!bot&&Math.random()<.75)botEmo={t:.8,k:scorer===1?[0,2,6][Math.random()*3|0]:[1,3,4,5][Math.random()*4|0]};say(own?'own':me===him?'equal':me-him>=3?'rout':'goal',3,{a:G.p[scorer].ch.n,b:G.p[1-scorer].ch.n})}message('⚽ هــدف!',2.2);SFX.goal();shake=.5;
   for(let k=0;k<8;k++)burst((Math.random()-.5)*12,4+Math.random()*3,null,14,5,1.8,.11,-5);return}
  if(G.time>10&&G.time-dt<=10)say('late',2,{});G.time-=dt;if(G.time<=0){G.time=0;finishCheck()}}
 function finishCheck(){if(G.score[0]===G.score[1]){if(!G.golden){G.golden=true;SFX.whistle();say('golden',3,{});kickoff(2)}else{G.state='play'}return}endMatch()}
 function addXp(x){save.xp+=x;let gained=0;while(save.xp>=save.level*100){save.xp-=save.level*100;save.level++;gained+=100+save.level*10}save.coins+=gained;return gained}
-function endMatch(){G.state='end';SFX.whistle();$('msg').textContent='';const me=G.me,a=G.score[me],b=G.score[1-me],win=a>b;say('end',3,{a:G.p[win?me:1-me].ch.n});if(G.mode==='online'&&me===0){hostSend()}
+function endMatch(){G.state='end';if(G.mode!=='two'&&G.me===0){ensureMissions();save.missions.matches++;persist()}SFX.whistle();$('msg').textContent='';const me=G.me,a=G.score[me],b=G.score[1-me],win=a>b;say('end',3,{a:G.p[win?me:1-me].ch.n});if(G.mode==='online'&&me===0){hostSend()}
  let coins=0,xp=0,bonus=0,title=win?'🏆 فزت!':'حظًا أوفر';
  if(G.mode==='two'){title=win?'فاز اللاعب ١':'فاز اللاعب ٢';coins=20;xp=20}
  else if(G.mode==='online'){coins=(win?80:25)+a*8;xp=(win?80:35)+a*5;if(win)save.wins++}
@@ -545,7 +546,11 @@ function portrait(c){const key=c.id+save.kit;if(shots[key])return shots[key];
 function show(s){screen=s;$('emoBar').classList.remove('on');['menu','shop','online','game'].forEach(id=>$(id).classList.toggle('on',id===s));$('modal').classList.remove('on');if(s==='menu')refresh();if(s==='shop')shopRender();if(s==='online'){$('micState').textContent=micOn()?'✅ المايك جاهز':'';connect();if(net.room)profile();lobbyRender()}}
 function modal(html){$('box').innerHTML=html;$('modal').classList.add('on')}
 const today=()=>new Date().toDateString();
-function refresh(){$('coins').textContent='🪙 '+save.coins;$('coins2').textContent='🪙 '+save.coins;$('lvl').textContent=`⭐ المستوى ${save.level} · ${save.xp}/${save.level*100}`;
+function ensureMissions(){if(!save.missions||save.missions.date!==today())save.missions={date:today(),goals:0,matches:0,kicks:0,claimed:[]};if(!Array.isArray(save.missions.claimed))save.missions.claimed=[]}
+const MISSION_LIST=[{id:'goals',name:'سجّل 3 أهداف',target:3,reward:100},{id:'matches',name:'أكمل مباراتين',target:2,reward:120},{id:'kicks',name:'نفّذ 15 تسديدة',target:15,reward:80}];
+function missionsUI(){ensureMissions();modal(`<h2>📋 المهام اليومية</h2>${MISSION_LIST.map(m=>{const v=Math.min(m.target,save.missions[m.id]||0),done=v>=m.target,claimed=save.missions.claimed.includes(m.id);return `<div style="text-align:right;margin:10px 0;padding:10px;background:#182452;border-radius:12px"><b>${m.name}</b><div style="font-size:.85em;color:#cbd5ff">${v}/${m.target} · 🪙 ${m.reward}</div><div style="height:7px;background:#34416d;border-radius:8px;overflow:hidden;margin:7px 0"><div style="height:100%;width:${v/m.target*100}%;background:#36d399"></div></div><button class="${done&&!claimed?'gold':''}" data-mission="${m.id}" ${!done||claimed?'disabled':''}>${claimed?'تم الاستلام':done?'استلام المكافأة':'واصل اللعب'}</button></div>`}).join('')}<button data-act="close">إغلاق</button>`)}
+function claimMission(id){ensureMissions();const m=MISSION_LIST.find(x=>x.id===id);if(!m||save.missions.claimed.includes(id)||(save.missions[id]||0)<m.target)return;save.missions.claimed.push(id);save.coins+=m.reward;persist();SFX.coin();missionsUI();refresh()}
+function refresh(){ensureMissions();$('coins').textContent='🪙 '+save.coins;$('coins2').textContent='🪙 '+save.coins;$('lvl').textContent=`⭐ المستوى ${save.level} · ${save.xp}/${save.level*100}`;
  document.querySelectorAll('#diff button').forEach(b=>b.classList.toggle('sel',+b.dataset.d===save.diff));
  $('keeperBtn').textContent='🧤 الحارس: '+(save.keeper?'نعم':'لا');$('timeBtn').textContent='⏱ '+save.time+' ثانية';$('sndBtn').textContent=save.sound?'🔊 الصوت':'🔇 صامت';$('talkBtn').textContent=save.talk?'🎙 معلّق':'🎙 بدون';
  $('daily').style.display=save.daily===today()?'none':''}
@@ -565,6 +570,7 @@ function act(a){audio();unlockVoice();SFX.click();if(a==='home'||a==='pause')hus
  else if(a==='next')startMatch('cup',{round:G.round+1});else if(a==='again')startMatch(G.mode,{round:G.round});
  else if(a==='shop')show('shop');else if(a==='home'){if(net.role)leaveOnline();show('menu')}else if(a==='online'){if(net.role)leaveOnline();show('online')}
  else if(a==='daily'&&save.daily!==today()){save.daily=today();save.coins+=100;persist();SFX.coin();refresh()}
+ else if(a==='missions')missionsUI()
  else if(a==='pause'&&G.mode==='online'){modal('<h2>الخروج من المباراة؟</h2><button class="red" data-act="home">نعم، انسحب</button><button class="gold" data-act="close">متابعة اللعب</button>')}
  else if(a==='pause'){paused=true;keys[0]={};keys[1]={};modal('<h2>إيقاف مؤقت</h2><button class="gold" data-act="resume">متابعة</button><button data-act="again">إعادة المباراة</button><button data-act="home">القائمة الرئيسية</button>')}
  else if(a==='resume'){paused=false;$('modal').classList.remove('on')}
@@ -572,6 +578,7 @@ function act(a){audio();unlockVoice();SFX.click();if(a==='home'||a==='pause')hus
  else if(a==='backup')exportProgress();else if(a==='restore')$('sgImportFile').click();else if(a==='close')$('modal').classList.remove('on')}
 stage.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
  if(d.act)act(d.act);
+ else if(d.mission)claimMission(d.mission);
  else if(d.d){save.diff=+d.d;persist();refresh();SFX.click()}
  else if(t.id==='keeperBtn'){save.keeper=!save.keeper;persist();refresh()}
  else if(t.id==='timeBtn'){save.time=save.time===60?90:save.time===90?120:60;persist();refresh()}
