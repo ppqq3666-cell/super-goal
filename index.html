@@ -18,10 +18,10 @@ button:active{transform:translateY(2px)}button:disabled{opacity:.45}
 .gold{background:linear-gradient(#ffcf33,#f08a00);color:#3a1d00}.green{background:linear-gradient(#4be07a,#15994a)}.red{background:#c9344a}
 #top{position:absolute;top:calc(var(--st) + var(--u)*8);left:calc(var(--sl) + var(--u)*10);right:calc(var(--sr) + var(--u)*10);display:flex;justify-content:space-between;align-items:center;font-size:calc(var(--u)*15);font-weight:800;gap:8px;z-index:3}
 .chip{background:rgba(8,12,40,.72);border-radius:99px;padding:calc(var(--u)*6) calc(var(--u)*13);white-space:nowrap}
-#menuBox{position:absolute;right:calc(var(--sr) + var(--u)*14);top:calc(var(--st) + var(--u)*44);bottom:calc(var(--sb) + var(--u)*10);width:52%;display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*9);font-size:calc(var(--u)*15)}
+#menuBox{position:absolute;left:calc(var(--sl) + var(--u)*12);right:calc(var(--sr) + var(--u)*12);top:calc(var(--st) + var(--u)*48);bottom:calc(var(--sb) + var(--u)*10);width:auto;display:flex;flex-direction:column;justify-content:flex-start;gap:calc(var(--u)*10);font-size:calc(var(--u)*16);overflow-y:auto;overscroll-behavior:contain;padding:calc(var(--u)*12);background:linear-gradient(155deg,rgba(8,16,55,.9),rgba(20,28,86,.78));border:1px solid #ffffff24;border-radius:calc(var(--u)*20);touch-action:pan-y}
 h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic;line-height:1;font-weight:900;color:#ffd23a;text-shadow:0 calc(var(--u)*4) 0 #b64a00,0 calc(var(--u)*8) calc(var(--u)*14) #000a;letter-spacing:1px}
-.row{display:flex;gap:calc(var(--u)*8)}.row>*{flex:1}
-.big{font-size:calc(var(--u)*21)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*9)}.row>*{min-width:0;min-height:calc(var(--u)*48)}#menuBox button{font-size:calc(var(--u)*15);padding:calc(var(--u)*12) calc(var(--u)*10);border-radius:calc(var(--u)*14)}#menuBox .seg button{min-height:calc(var(--u)*42)}
+.big{font-size:calc(var(--u)*19)}#menuBox h1{margin:calc(var(--u)*5) 0 calc(var(--u)*8)}#keeperBtn{display:none!important}
 .seg button{background:#1a2260;padding:calc(var(--u)*7) 4px;font-size:calc(var(--u)*13)}.seg button.sel{background:#7a4dff;outline:2px solid #fff}
 .panel{position:absolute;inset:calc(var(--st) + var(--u)*46) calc(var(--sr) + var(--u)*10) calc(var(--sb) + var(--u)*8) calc(var(--sl) + var(--u)*10);background:rgba(10,14,48,.93);border-radius:calc(var(--u)*16);padding:calc(var(--u)*10);display:flex;flex-direction:column;gap:calc(var(--u)*8);font-size:calc(var(--u)*14)}
 #tabs{display:flex;gap:calc(var(--u)*6)}#tabs button{flex:1;padding:calc(var(--u)*7) 2px;background:#222c70}#tabs button.sel{background:#7a4dff}
@@ -37,9 +37,9 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
 #tm{position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:4px;background:#111a4ad9;border-radius:8px;padding:1px 12px;font-size:calc(var(--u)*17)}
 #pauseBtn{position:absolute;top:calc(var(--st) + var(--u)*8);right:calc(var(--sr) + var(--u)*10);padding:calc(var(--u)*7) calc(var(--u)*13)}
 .pad{position:absolute;bottom:calc(var(--sb) + var(--u)*7);direction:ltr;display:flex;align-items:center;gap:calc(var(--u)*11)}
-#padL .k{width:calc(var(--u)*80)}#padL .k{border-radius:calc(var(--u)*24)}
+#padL .k{width:calc(var(--u)*94);height:calc(var(--u)*86);border-radius:calc(var(--u)*24)}
 #padL{left:calc(var(--sl) + var(--u)*12)}#padR{right:calc(var(--sr) + var(--u)*12)}
-.k{width:calc(var(--u)*68);height:calc(var(--u)*68);border-radius:50%;background:rgba(14,22,70,.62);border:calc(var(--u)*3) solid rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(var(--u)*25);font-weight:900;position:relative;overflow:hidden;line-height:1.05}
+.k{width:calc(var(--u)*82);height:calc(var(--u)*82);border-radius:50%;background:rgba(14,22,70,.62);border:calc(var(--u)*3) solid rgba(255,255,255,.75);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:calc(var(--u)*25);font-weight:900;position:relative;overflow:hidden;line-height:1.05}
 .k small{font-size:calc(var(--u)*11);pointer-events:none}.k span{pointer-events:none}
 .k.down{background:#ffffffaa;color:#111;transform:scale(.93)}
 .k.kick{background:rgba(20,150,70,.75)}.k.jump{background:rgba(30,110,220,.75)}.k.pow{background:rgba(220,70,30,.78)}.k.sup{background:rgba(110,60,200,.7)}
@@ -63,7 +63,7 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
 #v4toast{position:absolute;top:calc(var(--st) + var(--u)*110);left:50%;transform:translateX(-50%);z-index:4;background:#101a49dc;border:1px solid #ffffff55;border-radius:99px;padding:7px 16px;font-weight:900;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s}
 #v4toast.on{opacity:1}
 .v4stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.v4stat{background:#202d78;border-radius:10px;padding:9px}.v4stat b{display:block;color:#ffd23a;font-size:1.3em}.v4muted{color:#bdc8ff;font-size:.85em}
-@media (orientation:portrait) and (max-width:700px){#menuBox{width:68%;right:4%;gap:7px}h1{font-size:34px}.big{font-size:16px}#padR{gap:5px}#padR .k{width:55px;height:55px}#padL .k{width:62px;height:58px}}
+@media (orientation:portrait) and (max-width:700px){#menuBox{left:3%;right:3%;top:calc(var(--st) + 44px);gap:8px;padding:10px}#menuBox h1{font-size:34px}#menuBox button{font-size:14px;min-height:46px;padding:10px 7px}#padR{gap:6px}#padR .k{width:70px;height:70px;font-size:24px}#padL .k{width:76px;height:70px}#padR .k small{font-size:10px}}
 </style>
 </head>
 <body>
@@ -166,9 +166,9 @@ const POWERS=[
 const UPS=[{id:'spd',n:'السرعة',ic:'👟'},{id:'jmp',n:'القفز',ic:'🦘'},{id:'pow',n:'القوة',ic:'💪'},{id:'eng',n:'شحن الطاقة',ic:'🔋'}];
 /* ---------- الحفظ ---------- */
 const KEY='supergoal_v1';
-let save={coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},up:{spd:0,jmp:0,pow:0,eng:0},daily:'',missions:{date:'',goals:0,matches:0,kicks:0,claimed:[]},diff:1,keeper:true,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
+let save={coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},up:{spd:0,jmp:0,pow:0,eng:0},daily:'',missions:{date:'',goals:0,matches:0,kicks:0,claimed:[]},diff:1,keeper:false,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
 function load(d){if(d&&typeof d==='object')Object.assign(save,d,{up:Object.assign(save.up,d.up||{}),own:d.own||{}})}
-try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){}
+try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){} save.keeper=false;persist();
 save.career=Object.assign({matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]},save.career||{});
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 const find=(a,id)=>a.find(x=>x.id===id)||a[0];
@@ -322,6 +322,8 @@ function ballStep(dt){const b=G.ball,g=18*G.field.grav;
   // العارضة وسقف الشبكة
   const cx=Math.max(FW,Math.min(FW+GD,s*b.x))*s;
   const v=hitCircle(cx,GH,.1,0,0,.65);if(v>3)SFX.post();if(v>7)say('post',2,{});if(v&&b.y>GH&&Math.abs(b.x)>=FW)b.vx-=s*5*dt;
+  // Keep the ball in front of the crossbar: it must never travel over the goal net.
+  if(s*b.x>FW-BR*.55&&s*b.x<FW+GD+BR&&b.y>GH+BR*.8){b.x=s*(FW-BR*.55);b.vx=-Math.abs(b.vx)*.62;}
   if(s*b.x>FW+GD-BR){b.x=s*(FW+GD-BR);b.vx*=-.25}}
  G.p.forEach((p,i)=>{const h=headInfo(p);
   let v=hitCircle(h.x,h.y,h.r,p.vx,p.vy,.6);
@@ -331,7 +333,7 @@ function ballStep(dt){const b=G.ball,g=18*G.field.grav;
    else if(p.fire>0){p.fire=0;b.vx=p.face*23;b.vy=3;b.fire=1.3;b.fireBy=i;SFX.power()}
    if(v>2){SFX.head();p.energy=Math.min(100,p.energy+6);p.squash=.12;if(b.y>h.y){b.vy+=1.6;b.vx+=p.face*1.1}}}
   if(p.wall>0){const wx=-p.side*(FW-.15);if(b.y<GH+.2&&Math.abs(b.x-wx)<BR+.12&&b.vx*p.side<0){b.x=wx+p.side*(BR+.12);b.vx=-b.vx*.8;SFX.post()}}});
- if(G.keeper)G.keep.forEach(k=>{const v=hitCircle(k.x,k.y,.48,0,k.v,.5);if(v>2){SFX.head();if(v>7)say('save',2,{a:G.p[k.x<0?0:1].ch.n});b.vx+=-Math.sign(k.x)*2.5;burst(b.x,b.y,[1,1,1],8,3,.3)}});
+ 
  const sp=Math.hypot(b.vx,b.vy);if(sp>25){b.vx*=25/sp;b.vy*=25/sp}
  b.x=Math.max(-FW-GD+BR,Math.min(FW+GD-BR,b.x));if(b.y<BR)b.y=BR}
 function keeperStep(dt){const b=G.ball;G.keep.forEach((k,i)=>{const s=i?1:-1;
@@ -370,12 +372,12 @@ function step(dt){
  const in0=bot?aiInput(0,1,dt,botMem):keys[0],in1=G.mode==='two'?keys[1]:G.mode==='online'?remoteInput():aiInput(1,G.diff,dt,G.ai);
  control(G.p[0],0,goalPause?{}:in0,dt);control(G.p[1],1,goalPause?{}:in1,dt);
  const[a,c]=G.p;if(Math.abs(a.x-c.x)<1.05&&Math.abs(a.y-c.y)<1.4){const push=(1.05-Math.abs(a.x-c.x))/2,s=a.x<=c.x?-1:1;a.x+=s*push;c.x-=s*push;a.x=Math.max(-FW+.55,Math.min(FW-.55,a.x));c.x=Math.max(-FW+.55,Math.min(FW-.55,c.x))}
- if(G.keeper)keeperStep(dt);ballStep(dt);
+ ballStep(dt);
  const b=G.ball;
  if(goalPause){G.t-=dt;if(G.t<=0){if(G.golden||G.time<=0)finishCheck();else kickoff(1.2)}return}
  // منع تعليق الكرة
  G.still=Math.hypot(b.vx,b.vy)<1.2||(Math.abs(b.vx)<.8&&b.y>1)?G.still+dt:0;if(G.still>2.5){G.still=0;b.vy=8;b.vx=(b.x>0?-1:1)*(2+Math.random()*3)}
- if(Math.abs(b.x)>FW+BR*.6&&b.y<GH){const scorer=b.x>0?0:1;G.score[scorer]++;if(scorer===G.me){ensureMissions();save.missions.goals++;persist()}G.state='goal';G.t=2.3;
+ if(Math.abs(b.x)>FW+BR*.6&&b.y<GH-BR*.18){const scorer=b.x>0?0:1;G.score[scorer]++;if(scorer===G.me){ensureMissions();save.missions.goals++;persist()}G.state='goal';G.t=2.3;
   {const own=b.last===1-scorer,me=G.score[scorer],him=G.score[1-scorer];if((G.mode==='ai'||G.mode==='cup')&&!bot&&Math.random()<.75)botEmo={t:.8,k:scorer===1?[0,2,6][Math.random()*3|0]:[1,3,4,5][Math.random()*4|0]};say(own?'own':me===him?'equal':me-him>=3?'rout':'goal',3,{a:G.p[scorer].ch.n,b:G.p[1-scorer].ch.n})}message('⚽ هــدف!',2.2);SFX.goal();shake=.5;
   for(let k=0;k<8;k++)burst((Math.random()-.5)*12,4+Math.random()*3,null,14,5,1.8,.11,-5);return}
  if(G.time>10&&G.time-dt<=10)say('late',2,{});G.time-=dt;if(G.time<=0){G.time=0;finishCheck()}}
