@@ -1,7 +1,6 @@
 import React, { useCallback, useRef, useState } from 'react';
 import { BackHandler, ActivityIndicator, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { WebView } from 'react-native-webview';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { GAME_HTML } from './gameHtml';
 
 function Game() {
@@ -66,7 +65,7 @@ function Game() {
 }
 
 export default function App() {
-  return <SafeAreaProvider><Game /></SafeAreaProvider>;
+  return <Game />;
 }
 
 const styles = StyleSheet.create({
