@@ -21,9 +21,9 @@ Deno.serve(async (req: Request) => {
 
   const userClient = createClient(url, anonKey, {
     auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: authorization } },
   });
-  const { data: { user }, error: authError } = await userClient.auth.getUser();
+  const accessToken = authorization.slice("Bearer ".length);
+  const { data: { user }, error: authError } = await userClient.auth.getUser(accessToken);
   if (authError || !user) return json({ error: "invalid_session" }, 401);
 
   let payload: Record<string, unknown>;
