@@ -143,7 +143,7 @@ export default function MonetizationScreen({ user, onClose }) {
   }, [availablePurchases, processPurchase, refresh]);
 
   const { status: adStatus, show: showRewardedAd, retry: retryRewardedAd, earnedReward } = useRewardedAd({
-    adUnitId: TestIds.REWARDED,
+    adUnitId: process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT_ID || TestIds.REWARDED,
     autoLoad: adsReady,
     requestOptions: {
       serverSideVerificationOptions: {
@@ -188,15 +188,19 @@ export default function MonetizationScreen({ user, onClose }) {
   const restore = async () => {
     if (!connected) return Alert.alert('استعادة المشتريات', 'اتصل بمتجر Google Play أولاً.');
     restoreRequested.current = true;
+    setAdMessage('جارٍ فحص مشتريات Google Play...');
     try {
       await getAvailablePurchases();
-      if (!availablePurchases?.length) {
-        await refresh();
-        Alert.alert('استعادة المشتريات', 'لا توجد مشتريات سابقة ظاهرة لهذا الحساب حالياً.');
+      setTimeout(async () => {
+        if (!restoreRequested.current) return;
         restoreRequested.current = false;
-      }
+        await refresh();
+        setAdMessage('');
+        Alert.alert('استعادة المشتريات', 'انتهى الفحص. تم تحديث المزايا المرتبطة بحسابك.');
+      }, 2500);
     } catch (error) {
       restoreRequested.current = false;
+      setAdMessage('');
       Alert.alert('استعادة المشتريات', error.message || 'تعذرت الاستعادة.');
     }
   };
