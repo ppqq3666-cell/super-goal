@@ -86,6 +86,7 @@ Deno.serve(async (req) => {
       p_verification_metadata: { verified_by: "admob_ssv", key_id: keyId },
     });
     if (error) {
+      if (error.message.includes("daily_ad_reward_limit_reached")) return new Response("OK", { status: 200 });
       console.error("Reward grant failed:", error);
       return json({ error: "reward_grant_failed" }, 500);
     }
