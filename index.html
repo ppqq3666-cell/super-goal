@@ -64,6 +64,22 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
 #v4toast.on{opacity:1}
 .profile-chip{display:flex;align-items:center;gap:9px;background:linear-gradient(120deg,#1a286d,#30206d);border:1px solid #ffffff35;border-radius:15px;padding:9px 12px;width:100%;text-align:right}.profile-chip .avatar{width:48px;height:48px;display:grid;place-items:center;background:#ffffff18;border:2px solid #ffd23a;border-radius:50%;font-size:29px;flex:none}.profile-chip .pmeta{min-width:0;flex:1}.profile-chip .pmeta b{display:block;color:#ffd23a}.profile-chip .pmeta small{color:#c4ceff}.welcome{position:absolute;inset:0;z-index:20;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 15%,#283b9c,#070b25 75%);padding:18px}.welcome.on{display:flex}.welcome-box{width:min(520px,100%);max-height:94%;overflow:auto;text-align:center;padding:22px;background:linear-gradient(155deg,#17245f,#0c123e);border:2px solid #7a4dff;border-radius:24px;box-shadow:0 18px 60px #0009}.welcome-box h2{color:#ffd23a;font-size:30px;margin:8px}.welcome-box p{color:#c6d0ff;margin:8px 0 14px}.welcome-box input{width:100%;border:2px solid #6272c8;border-radius:12px;padding:13px;background:#090f35;color:white;font:inherit;font-size:17px;text-align:center;outline:none}.avatar-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin:13px 0}.avatar-choice{font-size:25px!important;padding:8px 2px!important;background:#263477!important;border:2px solid transparent!important}.avatar-choice.sel{border-color:#ffd23a!important;background:#5142a0!important}.welcome-box .gold{width:100%;font-size:18px;padding:13px}.room-card{display:flex;align-items:center;gap:10px;text-align:right;padding:10px;background:#1a286d;border:1px solid #ffffff2a;border-radius:13px}.room-avatar{width:44px;height:44px;display:grid;place-items:center;background:#ffffff18;border-radius:50%;font-size:26px;flex:none}.room-card button{margin-right:auto}.v4stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.v4stat{background:#202d78;border-radius:10px;padding:9px}.v4stat b{display:block;color:#ffd23a;font-size:1.3em}.v4muted{color:#bdc8ff;font-size:.85em}
 @media (orientation:portrait) and (max-width:700px){#menuBox{left:3%;right:3%;top:calc(var(--st) + 44px);gap:8px;padding:10px}#menuBox h1{font-size:34px}#menuBox button{font-size:14px;min-height:46px;padding:10px 7px}#padR{gap:6px}#padR .k{width:70px;height:70px;font-size:24px}#padL .k{width:76px;height:70px}#padR .k small{font-size:10px}}
+
+#sgWebClanPanel{position:fixed;inset:0;z-index:10050;background:rgba(3,8,28,.88);display:none;align-items:center;justify-content:center;padding:14px;backdrop-filter:blur(8px)}
+#sgWebClanPanel.open{display:flex}
+#sgWebClanPanel .sgwc-card{width:min(620px,100%);max-height:90dvh;overflow:auto;background:linear-gradient(160deg,#17265e,#10183d);border:1px solid #7185d8;border-radius:20px;padding:16px;color:#fff;box-shadow:0 20px 70px #0009}
+#sgWebClanPanel h2{margin:0 0 10px;color:#ffdc63}
+#sgWebClanPanel input,#sgWebClanPanel textarea{width:100%;padding:12px;margin:5px 0;border:1px solid #6576bd;border-radius:10px;background:#0b1438;color:white;font:inherit}
+#sgWebClanPanel button{border:0;border-radius:10px;padding:10px 13px;margin:3px;background:#334eaa;color:white;font:inherit;font-weight:700}
+#sgWebClanPanel .sgwc-tabs{display:flex;gap:5px;flex-wrap:wrap}
+#sgWebClanPanel .sgwc-tabs button.active{background:#e5b93f;color:#19234b}
+#sgWebClanPanel .sgwc-chat{height:42vh;min-height:210px;overflow:auto;background:#091333;border-radius:12px;padding:10px;margin:9px 0}
+#sgWebClanPanel .sgwc-msg{padding:7px 9px;margin:6px 0;background:#1a2b60;border-radius:9px;overflow-wrap:anywhere}
+#sgWebClanPanel .sgwc-msg small{display:block;color:#b7c7ff;font-size:11px}
+#sgWebClanPanel .sgwc-row{display:flex;gap:6px;align-items:center}
+#sgWebClanPanel .sgwc-row>*{min-width:0}
+#sgWebClanPanel .sgwc-muted{color:#c0c9ed;font-size:13px}
+
 </style>
 </head>
 <body>
@@ -80,6 +96,7 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
     <div class="row"><button class="green" data-act="cup">🏆 الكأس</button><button data-act="two">👥 لاعبان</button></div>
     <div class="row"><button data-act="career" style="background:linear-gradient(120deg,#174f83,#267bb2)">🏅 مسيرتي والدوري</button><button data-act="training" style="background:linear-gradient(120deg,#236c4a,#15994a)">🎯 تحدي التدريب</button></div>
     <div class="row"><button data-act="shop">🛒 المتجر والتطوير</button><button data-act="help">❔ التحكم</button></div>
+    <div class="row"><button id="sgWebClanOpen" style="background:linear-gradient(120deg,#6b3bb8,#a044a8)">🏰 القبيلة والدردشة الكتابية</button></div>
     <div class="row"><button data-act="bots" style="background:linear-gradient(120deg,#263b78,#1596b2)">🤖 تحدي الروبوتات</button><button data-act="leaderboard" style="background:linear-gradient(120deg,#a46b12,#d18a18)">🏆 المتصدرون</button></div>
     <div class="row seg"><button id="keeperBtn"></button><button id="timeBtn"></button><button id="sndBtn"></button><button id="talkBtn"></button></div>
     <button class="red" data-act="daily" id="daily">🎁 المكافأة اليومية +100</button>
@@ -987,5 +1004,110 @@ resize();refresh();try{if(localStorage.getItem('sg_back')==='online'){localStora
  window.addEventListener('beforeunload',()=>{if(user)cloudSave()});
 })();
 </script>
+
+<div id="sgWebClanPanel" aria-hidden="true">
+ <section class="sgwc-card" dir="rtl">
+  <div class="sgwc-row" style="justify-content:space-between"><h2>🏰 القبيلة والدردشة</h2><button id="sgwcClose">✕ إغلاق</button></div>
+  <div id="sgwcStatus" class="sgwc-muted">جارٍ التحقق من الحساب...</div>
+  <div class="sgwc-tabs" style="margin-top:10px">
+   <button data-sgwc-tab="global" class="active">🌍 عامة</button>
+   <button data-sgwc-tab="local">📍 محلية</button>
+   <button data-sgwc-tab="clan">🏰 القبيلة</button>
+  </div>
+  <div id="sgwcClanTools" style="display:none;margin-top:10px">
+   <div class="sgwc-row"><input id="sgwcClanName" maxlength="28" placeholder="اسم القبيلة (3-28 حرفاً)"><button id="sgwcCreate">إنشاء</button></div>
+   <div class="sgwc-row"><input id="sgwcClanTag" maxlength="5" placeholder="رمز القبيلة للبحث"><button id="sgwcFind">بحث</button></div>
+   <div id="sgwcClanInfo" class="sgwc-muted"></div>
+   <div id="sgwcClanList"></div>
+  </div>
+  <div id="sgwcChat" class="sgwc-chat"><div class="sgwc-muted">اختر قناة لعرض الرسائل.</div></div>
+  <div class="sgwc-row"><input id="sgwcText" maxlength="500" placeholder="اكتب رسالتك هنا..." autocomplete="off"><button id="sgwcSend">إرسال</button></div>
+  <div class="sgwc-muted">الرسائل النصية حتى 500 حرف. استخدم الإبلاغ أو الحظر عند مواجهة إساءة.</div>
+ </section>
+</div>
+<script>
+(()=> {
+ const panel=document.getElementById('sgWebClanPanel');
+ const openBtn=document.getElementById('sgWebClanOpen');
+ if(window.ReactNativeWebView){if(openBtn)openBtn.style.display='none';return;}
+ const $=id=>document.getElementById(id);
+ const client=window.SG_SUPABASE;
+ if(!client){if(openBtn)openBtn.addEventListener('click',()=>alert('تعذر الاتصال بخدمة الحساب. حدّث الصفحة وحاول مجدداً.'));return;}
+ let currentUser=null,profile=null,tab='global',myClan=null,feedChannel=null,refreshTimer=null;
+ const say=t=>{$('sgwcStatus').textContent=t||''};
+ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const close=()=>{panel.classList.remove('open');panel.setAttribute('aria-hidden','true');if(feedChannel){client.removeChannel(feedChannel);feedChannel=null}clearInterval(refreshTimer)};
+ async function identity(){
+  const {data:{user},error}=await client.auth.getUser();
+  if(error||!user)throw new Error('سجّل الدخول أولاً لاستخدام الدردشة والقبائل.');
+  currentUser=user;
+  const r=await client.from('profiles').select('id,username,display_name,country_code,region_name').eq('id',user.id).maybeSingle();
+  if(r.error)throw r.error;
+  profile=r.data;
+  if(!profile)throw new Error('ملف اللاعب غير مكتمل. أعد تسجيل الدخول.');
+ }
+ async function loadMyClan(){
+  const m=await client.from('clan_members').select('clan_id,role').eq('user_id',currentUser.id).maybeSingle();
+  if(m.error)throw m.error;
+  myClan=null;
+  if(m.data){const c=await client.from('clans').select('id,name,tag,description,country_code,owner_id').eq('id',m.data.clan_id).maybeSingle();if(c.error)throw c.error;myClan=c.data}
+  $('sgwcClanInfo').textContent=myClan?'قبيلتك: '+myClan.name+' · #'+myClan.tag+' · رتبتك: '+m.data.role:'لست عضواً في قبيلة حالياً.';
+ }
+ async function renderClans(){
+  await loadMyClan();
+  $('sgwcClanTools').style.display='block';
+  if(myClan){$('sgwcClanList').innerHTML='<p class="sgwc-muted">أنت عضو في قبيلة '+esc(myClan.name)+'. افتح تبويب القبيلة للدردشة.</p>';return}
+  const r=await client.from('clans').select('id,name,tag,description,country_code').order('created_at',{ascending:false}).limit(15);
+  if(r.error){$('sgwcClanList').textContent=r.error.message;return}
+  $('sgwcClanList').innerHTML=r.data.map(c=>'<div class="sgwc-row" style="justify-content:space-between;background:#111f4c;padding:7px;border-radius:9px;margin:5px 0"><span>'+esc(c.name)+' · #'+esc(c.tag)+'</span><button data-sgwc-join="'+c.id+'">انضمام</button></div>').join('')||'<p class="sgwc-muted">لا توجد قبائل بعد. أنشئ أول قبيلة!</p>';
+ }
+ async function loadMessages(){
+  if(tab==='clan'&&!myClan){$('sgwcChat').innerHTML='<div class="sgwc-muted">انشئ قبيلة أو انضم إلى واحدة حتى تستخدم دردشة القبيلة.</div>';return}
+  let q=client.from('chat_messages').select('id,scope,clan_id,sender_id,body,country_code,created_at').eq('scope',tab).order('created_at',{ascending:true}).limit(80);
+  if(tab==='clan')q=q.eq('clan_id',myClan.id);
+  if(tab==='local'){
+   if(!profile.country_code){$('sgwcChat').innerHTML='<div class="sgwc-muted">أكمل بلدك من ملف اللاعب حتى تدخل الدردشة المحلية.</div>';return}
+   q=q.eq('country_code',profile.country_code);
+  }
+  const r=await q;
+  if(r.error)throw r.error;
+  const ids=[...new Set(r.data.map(x=>x.sender_id))];
+  let names={};
+  if(ids.length){const p=await client.from('profiles').select('id,username,display_name,avatar_emoji').in('id',ids);if(!p.error)(p.data||[]).forEach(x=>names[x.id]=x)}
+  $('sgwcChat').innerHTML=r.data.map(m=>{const p=names[m.sender_id]||{};return '<div class="sgwc-msg"><small>'+esc(p.display_name||p.username||'لاعب')+' · '+new Date(m.created_at).toLocaleString('ar-IQ')+'</small>'+esc(m.body)+'</div>'}).join('')||'<div class="sgwc-muted">لا توجد رسائل بعد. ابدأ المحادثة!</div>';
+  $('sgwcChat').scrollTop=$('sgwcChat').scrollHeight;
+ }
+ async function setTab(next){
+  tab=next;
+  document.querySelectorAll('[data-sgwc-tab]').forEach(b=>b.classList.toggle('active',b.dataset.sgwcTab===tab));
+  $('sgwcClanTools').style.display=tab==='clan'?'block':'none';
+  if(feedChannel){await client.removeChannel(feedChannel);feedChannel=null}
+  if(tab==='clan')await renderClans();
+  await loadMessages();
+  feedChannel=client.channel('sgwc-'+tab+'-'+(tab==='clan'?(myClan?.id||'none'):tab==='local'?(profile.country_code||'none'):'all'));
+  feedChannel.on('postgres_changes',{event:'INSERT',schema:'public',table:'chat_messages'},()=>loadMessages().catch(e=>say(e.message))).subscribe();
+ }
+ async function send(){
+  const body=$('sgwcText').value.trim();if(!body)return;
+  if(body.length>500)return say('الرسالة طويلة جداً.');
+  if(tab==='clan'&&!myClan)throw new Error('انضم إلى قبيلة أولاً.');
+  const payload={scope:tab,sender_id:currentUser.id,body,country_code:profile.country_code||null,clan_id:tab==='clan'?myClan.id:null};
+  const r=await client.from('chat_messages').insert(payload);
+  if(r.error)throw r.error;
+  $('sgwcText').value='';await loadMessages();
+ }
+ openBtn?.addEventListener('click',async()=>{panel.classList.add('open');panel.setAttribute('aria-hidden','false');say('جارٍ تحميل بيانات اللاعب...');try{await identity();say('مرحباً '+(profile.display_name||profile.username));await setTab(tab)}catch(e){say(e.message)}});
+ $('sgwcClose').onclick=close;
+ panel.addEventListener('click',e=>{if(e.target===panel)close()});
+ document.querySelectorAll('[data-sgwc-tab]').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.sgwcTab).catch(e=>say(e.message))));
+ $('sgwcSend').onclick=()=>send().catch(e=>say(e.message));
+ $('sgwcText').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();send().catch(x=>say(x.message))}});
+ $('sgwcCreate').onclick=async()=>{try{if(!currentUser)await identity();const name=$('sgwcClanName').value.trim();if(name.length<3||name.length>28)throw new Error('اسم القبيلة يجب أن يكون بين 3 و28 حرفاً.');const tag=Math.random().toString(36).slice(2,7).toUpperCase().replace(/[^A-Z0-9]/g,'X').slice(0,5);const r=await client.rpc('create_clan',{clan_name:name,clan_tag:tag,clan_description:'قبيلة لاعبي SUPER GOAL',clan_country:profile.country_code||null});if(r.error)throw r.error;await renderClans();say('تم إنشاء القبيلة بنجاح · الرمز #'+tag);await loadMessages()}catch(e){say(e.message)}};
+ $('sgwcFind').onclick=async()=>{try{if(!currentUser)await identity();const tag=$('sgwcClanTag').value.trim().toUpperCase();if(!tag)throw new Error('اكتب رمز القبيلة.');const r=await client.from('clans').select('id,name,tag').eq('tag',tag).maybeSingle();if(r.error)throw r.error;if(!r.data)throw new Error('لم نعثر على قبيلة بهذا الرمز.');$('sgwcClanList').innerHTML='<div class="sgwc-row"><span>'+esc(r.data.name)+' · #'+esc(r.data.tag)+'</span><button data-sgwc-join="'+r.data.id+'">انضمام</button></div>'}catch(e){say(e.message)}};
+ $('sgwcClanList').addEventListener('click',async e=>{const b=e.target.closest('[data-sgwc-join]');if(!b)return;try{const r=await client.from('clan_members').insert({clan_id:b.dataset.sgwcJoin,user_id:currentUser.id,role:'member'});if(r.error)throw r.error;await renderClans();await loadMessages();say('تم الانضمام إلى القبيلة.')}catch(x){say(x.message)}});
+ window.addEventListener('beforeunload',()=>{if(feedChannel)client.removeChannel(feedChannel)});
+})();
+</script>
+
 </body>
 </html>
