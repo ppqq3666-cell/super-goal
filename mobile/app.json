@@ -16,10 +16,16 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.supergoal.game"
+      "bundleIdentifier": "com.supergoal.game",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "splash": {
       "backgroundColor": "#101a49"
-    }
+    },
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }
