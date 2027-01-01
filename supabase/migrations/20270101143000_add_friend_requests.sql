@@ -7,3 +7,4 @@ create policy "Users can send friend requests" on public.friendships for insert 
 create policy "Recipients can update friend requests" on public.friendships for update to authenticated using((select auth.uid())=addressee_id and status='pending') with check((select auth.uid())=addressee_id and status in('accepted','declined','blocked'));
 create policy "Participants can remove friendships" on public.friendships for delete to authenticated using((select auth.uid())=requester_id or (select auth.uid())=addressee_id);
 grant select,insert,update,delete on public.friendships to authenticated;
+create unique index if not exists friendships_unique_pair_idx on public.friendships (least(requester_id, addressee_id), greatest(requester_id, addressee_id));
