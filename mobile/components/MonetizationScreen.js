@@ -36,7 +36,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
 
   const refresh = useCallback(async () => {
     if (!user?.id) return;
-    const [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
+    const [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, claimsResult] = await Promise.all([
       supabase.from('player_wallets').select('coins').eq('user_id', user.id).maybeSingle(),
       supabase.from('store_products').select('product_id').eq('is_active', true),
       supabase.from('player_entitlements').select('product_id,is_active,expires_at,revoked_at').eq('user_id', user.id).eq('is_active', true),
@@ -49,7 +49,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
       supabase.from('season_progress').select('xp').eq('user_id', user.id),
       supabase.from('season_claims').select('season_id,track,level').eq('user_id', user.id),
     ]);
-    const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
+    const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, claimsResult].find((result) => result.error);
     if (failed?.error) throw failed.error;
     setWallet(walletResult.data?.coins || 0);
     setAdRewardsToday((adEventsResult.data || []).length);
@@ -63,7 +63,11 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
     setDailyClaimed((dailyLedgerResult.data || []).some((row) => row.event_id === dailyEventId));
     setSeason(seasonResult.data || null);
     setRewards(rewardResult.data || []);
-    setXp((progressResult.data || []).reduce((sum, row) => sum + Number(row.xp || 0), 0));
+    const progressResult = seasonResult.data
+      ? await supabase.from('season_progress').select('xp').eq('user_id', user.id).eq('season_id', seasonResult.data.season_id).maybeSingle()
+      : { data: null, error: null };
+    if (progressResult.error) throw progressResult.error;
+    setXp(Number(progressResult.data?.xp || 0));
     setClaims(claimsResult.data || []);
   }, [user?.id, onInventoryChanged]);
 
@@ -245,7 +249,8 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
     }
   };
 
-  const hasPremium = entitlements.some((item) => item.product_id === 'season_pass_s01' && item.is_active && !item.revoked_at);
+  const currentPassId = season ? 'season_pass_s' + season.season_id.slice(-2) : '';
+  const hasPremium = entitlements.some((item) => item.product_id === currentPassId && item.is_active && !item.revoked_at);
   const claimedKey = (track, level) => claims.some((item) => item.season_id === season?.season_id && item.track === track && item.level === level);
   const productPrice = (id) => {
     const product = iapProducts.find((item) => item.id === id);
