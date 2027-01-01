@@ -50,6 +50,7 @@ export default function App() {
 
   useEffect(()=>{
     let alive=true;
+    if(AppState.currentState==='active')supabase.auth.startAutoRefresh();
     supabase.auth.getSession().then(async({data,error})=>{
       if(!alive)return;
       if(error)Alert.alert('جلسة الدخول',error.message);
@@ -80,11 +81,13 @@ export default function App() {
     if(message.type==='profile-edit'){setAccountOpen(true);return}
     if(message.type==='leaderboard'){setLeaderboardOpen(true);return}
     if(message.type==='match-result'){
-      const {error}=await supabase.functions.invoke('record-match',{body:{
-        idempotency_key:message.idempotency_key,mode:message.mode,
-        player_score:message.player_score,opponent_score:message.opponent_score,
-      }});
-      if(error)Alert.alert('حفظ نتيجة المباراة','تعذر حفظ النتيجة على الحساب: '+error.message);
+      try{
+        const {error}=await supabase.functions.invoke('record-match',{body:{
+          idempotency_key:message.idempotency_key,mode:message.mode,
+          player_score:message.player_score,opponent_score:message.opponent_score,
+        }});
+        if(error)Alert.alert('حفظ نتيجة المباراة','تعذر حفظ النتيجة على الحساب: '+error.message);
+      }catch(error){Alert.alert('حفظ نتيجة المباراة',error.message||'تحقق من اتصال الإنترنت.');}
     }
   },[]);
 
