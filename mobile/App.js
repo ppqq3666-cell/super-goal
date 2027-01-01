@@ -1,5 +1,3 @@
-import { registerGlobals } from '@livekit/react-native';
-registerGlobals();
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, AppState, BackHandler, Modal, StatusBar, StyleSheet, Text, TouchableOpacity, View,
@@ -15,6 +13,8 @@ import ChatScreen from './components/ChatScreen';
 import VoiceCallScreen from './components/VoiceCallScreen';
 import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
+import { registerGlobals } from '@livekit/react-native';
+registerGlobals();
 
 function makeGameHtml(profile, cloudSave, ownedProducts) {
   const bootstrap = [
