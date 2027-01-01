@@ -14,6 +14,9 @@ function makeGameHtml(profile, cloudSave) {
   const bootstrap = [
     "try {",
     "const key = 'supergoal_v1';",
+    "const ownerKey = 'supergoal_owner';",
+    "const owner = localStorage.getItem(ownerKey);",
+    "if (owner !== "+JSON.stringify(" + profile.id + ") ) { localStorage.removeItem(key); localStorage.setItem(ownerKey, "+JSON.stringify(" + profile.id + ")); }",
     "const current = JSON.parse(localStorage.getItem(key) || '{}');",
     "const cloud = " + JSON.stringify(cloudSave || null) + ";",
     "if (cloud && typeof cloud === 'object') Object.assign(current, cloud);",
@@ -77,7 +80,7 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
+        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
