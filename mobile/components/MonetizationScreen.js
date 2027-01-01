@@ -13,7 +13,7 @@ const STORE_ITEMS = [
 ];
 const STORE_IDS = STORE_ITEMS.map((item) => item.id);
 
-export default function MonetizationScreen({ user, onClose }) {
+export default function MonetizationScreen({ user, onClose, onInventoryChanged }) {
   const [wallet, setWallet] = useState(0);
   const [activeProducts, setActiveProducts] = useState([]);
   const [entitlements, setEntitlements] = useState([]);
@@ -31,25 +31,28 @@ export default function MonetizationScreen({ user, onClose }) {
 
   const refresh = useCallback(async () => {
     if (!user?.id) return;
-    const [walletResult, productResult, entitlementResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
+    const [walletResult, productResult, entitlementResult, inventoryResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
       supabase.from('player_wallets').select('coins').eq('user_id', user.id).maybeSingle(),
       supabase.from('store_products').select('product_id').eq('is_active', true),
       supabase.from('player_entitlements').select('product_id,is_active,expires_at,revoked_at').eq('user_id', user.id).eq('is_active', true),
+      supabase.from('player_inventory').select('product_id').eq('user_id', user.id),
       supabase.from('game_seasons').select('season_id,title,starts_at,ends_at').eq('is_active', true).order('starts_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('season_rewards').select('id,season_id,track,level,reward_type,coins,product_id').order('level'),
       supabase.from('season_progress').select('xp').eq('user_id', user.id),
       supabase.from('season_claims').select('season_id,track,level').eq('user_id', user.id),
     ]);
-    const failed = [walletResult, productResult, entitlementResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
+    const failed = [walletResult, productResult, entitlementResult, inventoryResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
     if (failed?.error) throw failed.error;
     setWallet(walletResult.data?.coins || 0);
     setActiveProducts((productResult.data || []).map((row) => row.product_id));
     setEntitlements(entitlementResult.data || []);
+    const ownedProducts = [...new Set([...(inventoryResult.data || []).map((row) => row.product_id), ...(entitlementResult.data || []).map((row) => row.product_id)])];
+    onInventoryChanged?.(ownedProducts);
     setSeason(seasonResult.data || null);
     setRewards(rewardResult.data || []);
     setXp((progressResult.data || []).reduce((sum, row) => sum + Number(row.xp || 0), 0));
     setClaims(claimsResult.data || []);
-  }, [user?.id]);
+  }, [user?.id, onInventoryChanged]);
 
   useEffect(() => {
     let active = true;
