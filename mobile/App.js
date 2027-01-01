@@ -7,6 +7,7 @@ import { supabase } from './lib/supabase';
 import AuthScreen from './components/AuthScreen';
 import AccountScreen from './components/AccountScreen';
 import LeaderboardScreen from './components/LeaderboardScreen';
+import MatchHistoryScreen from './components/MatchHistoryScreen';
 import { GAME_HTML } from './gameHtml';
 
 function makeGameHtml(profile) {
@@ -29,6 +30,7 @@ export default function App() {
   const [loading,setLoading]=useState(true);
   const [accountOpen,setAccountOpen]=useState(false);
   const [leaderboardOpen,setLeaderboardOpen]=useState(false);
+  const [historyOpen,setHistoryOpen]=useState(false);
   const [webLoading,setWebLoading]=useState(true);
 
   const loadProfile=useCallback(async(user)=>{
@@ -63,7 +65,7 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setAccountOpen(false);setLeaderboardOpen(false);
+        setProfile(null);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
@@ -104,10 +106,11 @@ export default function App() {
   };
 
   const onBack=useCallback(()=>{
+    if(historyOpen){setHistoryOpen(false);return true}
     if(leaderboardOpen){setLeaderboardOpen(false);return true}
     if(accountOpen){setAccountOpen(false);return true}
     return false;
-  },[accountOpen,leaderboardOpen]);
+  },[accountOpen,leaderboardOpen,historyOpen]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',onBack);
     return()=>sub.remove();
@@ -133,10 +136,13 @@ export default function App() {
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
     <Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
-        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}}/>
+        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}}/>
     </Modal>
     <Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
       <LeaderboardScreen onClose={()=>setLeaderboardOpen(false)}/>
+    </Modal>
+    <Modal visible={historyOpen} animationType="slide" onRequestClose={()=>setHistoryOpen(false)}>
+      <MatchHistoryScreen userId={session.user.id} onClose={()=>setHistoryOpen(false)}/>
     </Modal>
   </View>;
 }
