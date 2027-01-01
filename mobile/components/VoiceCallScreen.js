@@ -3,7 +3,6 @@ import {ActivityIndicator,Alert,PermissionsAndroid,Platform,StyleSheet,Text,Touc
 import {AudioSession,registerGlobals} from '@livekit/react-native';
 import {Room,RoomEvent} from 'livekit-client';
 import {supabase} from '../lib/supabase';
-registerGlobals();
 export default function VoiceCallScreen({inviteId,onClose}){
  const roomRef=useRef(null);
  const [state,setState]=useState('connecting'),[muted,setMuted]=useState(false),[peer,setPeer]=useState(false),[error,setError]=useState('');
@@ -30,7 +29,7 @@ export default function VoiceCallScreen({inviteId,onClose}){
    }catch(e){if(active){setError(e.message||'تعذر الاتصال الصوتي');setState('error')}}
   };
   start();
-  return()=>{active=false;const room=roomRef.current;roomRef.current=null;if(room)room.disconnect();AudioSession.stopAudioSession().catch(()=>{});};
+  return()=>{active=false;const room=roomRef.current;roomRef.current=null;if(room)room.disconnect();AudioSession.stopAudioSession();};
  },[inviteId]);
  const toggle=async()=>{const room=roomRef.current;if(!room)return;try{await room.localParticipant.setMicrophoneEnabled(muted);setMuted(!muted)}catch(e){Alert.alert('المايك',e.message)}};
  const leave=async()=>{const room=roomRef.current;roomRef.current=null;if(room)await room.disconnect();await AudioSession.stopAudioSession();onClose?.()};
