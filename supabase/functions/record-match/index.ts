@@ -37,17 +37,12 @@ Deno.serve(async (req: Request) => {
     return json({ error: "invalid_match_payload" }, 400);
   }
   const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const since = new Date(Date.now() - 60_000).toISOString();
-  const { count, error: rateError } = await admin.from("matches")
-    .select("id", { count: "exact", head: true }).eq("player_id", user.id).gte("created_at", since);
-  if (rateError) return json({ error: "rate_check_failed" }, 500);
-  if ((count ?? 0) >= 8) return json({ error: "too_many_matches" }, 429);
   const { data, error } = await admin.rpc("record_match", {
     p_player_id: user.id, p_opponent_id: opponentId, p_mode: mode,
     p_player_score: playerScore, p_opponent_score: opponentScore,
     p_idempotency_key: idempotencyKey,
   });
-  if (error) return json({ error: "match_save_failed", detail: error.message }, 400);
+  if (error) return json({ error: error.message.includes("too_many_matches") ? "too_many_matches" : "match_save_failed" }, error.message.includes("too_many_matches") ? 429 : 400);
   // The season XP RPC is idempotent and caps each player at 20 accepted events per rolling 24 hours.
   const { data: seasonXpGranted, error: xpError } = await admin.rpc("add_season_xp", {
     p_user_id: user.id, p_event_id: idempotencyKey, p_xp: 10,
