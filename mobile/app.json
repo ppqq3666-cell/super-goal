@@ -19,9 +19,6 @@
         "usesNonExemptEncryption": false
       }
     },
-    "splash": {
-      "backgroundColor": "#101a49"
-    },
     "plugins": [
       "expo-secure-store"
     ]
