@@ -32,6 +32,7 @@ export default function App() {
   const [cloudSave,setCloudSave]=useState(null);
   const roomSession=useRef('');
   const roomChannel=useRef(null);
+  const roomReady=useRef(false);
   const roomPeers=useRef({});
   const saveTimer=useRef(null);
   if(!roomSession.current)roomSession.current='sg-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
@@ -94,6 +95,7 @@ export default function App() {
     const id=roomSession.current;
     const channel=supabase.channel('supergoal-lobby-v1',{config:{private:true,presence:{key:id},broadcast:{self:false}}});
     roomChannel.current=channel;
+    roomReady.current=false;
     const publish=()=>{
       if(!active)return;
       const state=channel.presenceState();
@@ -108,7 +110,7 @@ export default function App() {
       }
       Object.keys(roomPeers.current).forEach(peer=>{if(peer!==id&&!connected.has(peer))delete roomPeers.current[peer]});
       const list=Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence}));
-      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(list)+',true,'+JSON.stringify(id)+'); true;');
+      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(list)+','+JSON.stringify(roomReady.current)+','+JSON.stringify(id)+'); true;');
     };
     channel.on('presence',{event:'sync'},publish)
       .on('broadcast',{event:'sg-state'},({payload})=>{
@@ -118,13 +120,15 @@ export default function App() {
       })
       .subscribe(async status=>{
         if(status==='SUBSCRIBED'){
+          roomReady.current=true;
           await channel.track({peer:id,userId:session.user.id,name:profile.display_name||'لاعب',avatar:profile.avatar_emoji||'⚽'});
           publish();
         }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+          roomReady.current=false;
           webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE([],false,'+JSON.stringify(id)+'); true;');
         }
       });
-    return()=>{active=false;if(roomChannel.current===channel)roomChannel.current=null;supabase.removeChannel(channel);roomPeers.current={};};
+    return()=>{active=false;roomReady.current=false;if(roomChannel.current===channel)roomChannel.current=null;supabase.removeChannel(channel);roomPeers.current={};};
   },[session?.user?.id,profile?.id,profile?.display_name,profile?.avatar_emoji]);
 
   const onMessage=useCallback(async(event)=>{
@@ -137,7 +141,7 @@ export default function App() {
       roomPeers.current[id]={...(roomPeers.current[id]||{}),...patch};
       webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})))+',true,'+JSON.stringify(id)+'); true;');
       const channel=roomChannel.current;
-      if(channel)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
+      if(channel&&roomReady.current)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
       return;
     }
     if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){
