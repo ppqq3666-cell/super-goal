@@ -8,7 +8,7 @@ const STORE_ITEMS = [
   { id: 'skin_legend_01', title: 'زي اللاعب الأسطوري', description: 'مظهر فقط، بلا أي أفضلية تنافسية.', kind: 'cosmetic' },
   { id: 'goal_effect_01', title: 'كرة الشفق', description: 'مظهر تجميلي للكرة فقط.', kind: 'cosmetic' },
   { id: 'celebration_01', title: 'طقم الاحتفال', description: 'طقم تجميلي حصري لا يغيّر خصائص اللاعب.', kind: 'cosmetic' },
-  { id: 'season_pass_s01', title: 'بطاقة الموسم المميز', description: 'تفتح مسار مكافآت الموسم الأول.', kind: 'season_pass' },
+  { id: 'season_pass_s01', title: 'بطاقة الموسم المميز', description: 'تفتح مسار مكافآت الموسم الأول المميز. السعر الأساسي المستهدف 1 دولار أمريكي، والسعر النهائي يظهر بعملة بلدك من Google Play.', kind: 'season_pass' },
   { id: 'ad_free_lifetime', title: 'داعم SUPER GOAL مدى الحياة', description: 'شارة داعم وزي حصري وتعطيل عروض الإعلانات.', kind: 'ad_free_lifetime' },
 ];
 const STORE_IDS = STORE_ITEMS.map((item) => item.id);
