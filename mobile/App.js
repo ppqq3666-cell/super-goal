@@ -37,7 +37,8 @@ function makeGameHtml(profile, cloudSave, ownedProducts) {
 
 export default function App() {
   const webView = useRef(null);
-  const [session,setSession]=useState(null);\n  const [guestMode,setGuestMode]=useState(false);
+  const [session,setSession]=useState(null);
+  const [guestMode,setGuestMode]=useState(false);
   const [profile,setProfile]=useState(null);
   const [cloudSave,setCloudSave]=useState(null);
   const [ownedProducts,setOwnedProducts]=useState([]);
@@ -193,7 +194,8 @@ export default function App() {
       if(channel&&roomReady.current)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
       return;
     }
-    if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){\n      if(guestMode)return;
+    if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){
+      if(guestMode)return;
       if(saveTimer.current)clearTimeout(saveTimer.current);
       const saveData=message.save;
       saveTimer.current=setTimeout(async()=>{
@@ -203,7 +205,8 @@ export default function App() {
       return;
     }
     if(message.type==='leaderboard'){if(guestMode){Alert.alert('لوحة المتصدرين','سجّل الدخول حتى يظهر اسمك في لوحة المتصدرين.');return;}setLeaderboardOpen(true);return}
-    if(message.type==='match-result'){\n      if(guestMode)return;
+    if(message.type==='match-result'){
+      if(guestMode)return;
       try{
         const {error}=await supabase.functions.invoke('record-match',{body:{
           idempotency_key:message.idempotency_key,mode:message.mode,
