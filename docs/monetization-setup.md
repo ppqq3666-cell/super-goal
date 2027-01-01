@@ -33,6 +33,25 @@ After the products are configured, activate only those products in Supabase:
 5. Keep SUPABASE_SERVICE_ROLE_KEY server-side only. Never add it to the Expo app.
 6. The verify-play-purchase function verifies the token with Google, hashes the token before storage, applies the entitlement idempotently, then acknowledges the purchase.
 
+
+## Purchase refunds and revocations (RTDN)
+
+1. In Google Cloud, create a Pub/Sub topic for Google Play notifications.
+2. Grant google-play-developer-notifications@system.gserviceaccount.com the Pub/Sub Publisher role on that topic.
+3. Create a push subscription that sends messages to:
+
+   https://awhcwgjkgduidsxxgdga.supabase.co/functions/v1/play-rtdn
+
+4. Configure OIDC authentication on the push subscription using a dedicated Google service account. Set the token audience to the exact audience string configured on that subscription.
+5. Add these Supabase Edge Function secrets:
+   - PLAY_PUBSUB_AUDIENCE — the exact OIDC audience.
+   - PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL — the dedicated push-auth service account email.
+   - GOOGLE_PLAY_SERVICE_ACCOUNT_JSON — the Android Publisher service account JSON used by purchase verification.
+6. Grant the Android Publisher service account the Play Console permission to view financial reports. The function uses the Voided Purchases API to confirm a refund/cancellation before revoking the entitlement.
+7. In Play Console, enable real-time developer notifications and select one-time product notifications and voided purchases. Use the Pub/Sub topic created above.
+
+The endpoint verifies the Pub/Sub OIDC token, checks the notification against the Google Play Voided Purchases API, and then revokes the associated entitlement or purchased cosmetic. Duplicate notifications are safe to retry.
+
 ## AdMob rewarded ads
 
 1. Create the Android app in AdMob and replace the test Android App ID in mobile/app.json with the real app ID.
