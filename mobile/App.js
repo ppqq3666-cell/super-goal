@@ -37,6 +37,7 @@ export default function App() {
   const [profile,setProfile]=useState(null);
   const [cloudSave,setCloudSave]=useState(null);
   const [ownedProducts,setOwnedProducts]=useState([]);
+  const ownedProductsRef=useRef([]);
   const roomSession=useRef('');
   const roomChannel=useRef(null);
   const roomReady=useRef(false);
@@ -74,7 +75,9 @@ export default function App() {
     ]);
     if(inventory.error)throw inventory.error;
     if(entitlements.error)throw entitlements.error;
-    setOwnedProducts([...new Set([...(inventory.data||[]).map(x=>x.product_id),...(entitlements.data||[]).map(x=>x.product_id)])]);
+    const owned=[...new Set([...(inventory.data||[]).map(x=>x.product_id),...(entitlements.data||[]).map(x=>x.product_id)])].sort();
+    ownedProductsRef.current=owned;
+    setOwnedProducts(owned);
     setProfile(data);
   },[]);
 
@@ -93,7 +96,7 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setCloudSave(null);setOwnedProducts([]);if(saveTimer.current)clearTimeout(saveTimer.current);
+        setProfile(null);setCloudSave(null);ownedProductsRef.current=[];setOwnedProducts([]);if(saveTimer.current)clearTimeout(saveTimer.current);
         setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);
       }
     });
@@ -216,8 +219,12 @@ export default function App() {
   };
 
   const syncOwnedProducts=useCallback((products)=>{
-    setOwnedProducts(products);
-    webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(products)+'); true;');
+    const normalized=[...new Set(products||[])].sort();
+    const previous=ownedProductsRef.current;
+    if(previous.length===normalized.length&&previous.every((item,index)=>item===normalized[index]))return;
+    ownedProductsRef.current=normalized;
+    setOwnedProducts(normalized);
+    webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(normalized)+'); true;');
   },[]);
 
   const onBack=useCallback(()=>{
