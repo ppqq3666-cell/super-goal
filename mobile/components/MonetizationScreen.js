@@ -15,6 +15,7 @@ const STORE_IDS = STORE_ITEMS.map((item) => item.id);
 
 export default function MonetizationScreen({ user, onClose, onInventoryChanged }) {
   const [wallet, setWallet] = useState(0);
+  const [adRewardsToday, setAdRewardsToday] = useState(0);
   const [activeProducts, setActiveProducts] = useState([]);
   const [entitlements, setEntitlements] = useState([]);
   const [season, setSeason] = useState(null);
@@ -31,19 +32,21 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
 
   const refresh = useCallback(async () => {
     if (!user?.id) return;
-    const [walletResult, productResult, entitlementResult, inventoryResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
+    const [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
       supabase.from('player_wallets').select('coins').eq('user_id', user.id).maybeSingle(),
       supabase.from('store_products').select('product_id').eq('is_active', true),
       supabase.from('player_entitlements').select('product_id,is_active,expires_at,revoked_at').eq('user_id', user.id).eq('is_active', true),
       supabase.from('player_inventory').select('product_id').eq('user_id', user.id),
+      supabase.from('rewarded_ad_events').select('transaction_id').eq('user_id', user.id).gte('verified_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
       supabase.from('game_seasons').select('season_id,title,starts_at,ends_at').eq('is_active', true).order('starts_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('season_rewards').select('id,season_id,track,level,reward_type,coins,product_id').order('level'),
       supabase.from('season_progress').select('xp').eq('user_id', user.id),
       supabase.from('season_claims').select('season_id,track,level').eq('user_id', user.id),
     ]);
-    const failed = [walletResult, productResult, entitlementResult, inventoryResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
+    const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
     if (failed?.error) throw failed.error;
     setWallet(walletResult.data?.coins || 0);
+    setAdRewardsToday((adEventsResult.data || []).length);
     setActiveProducts((productResult.data || []).map((row) => row.product_id));
     setEntitlements(entitlementResult.data || []);
     const ownedProducts = [...new Set([...(inventoryResult.data || []).map((row) => row.product_id), ...(entitlementResult.data || []).map((row) => row.product_id)])];
@@ -270,11 +273,11 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
           <Text style={styles.success}>⭐ حسابك داعم مدى الحياة. عروض الإعلانات متوقفة.</Text>
         ) : (
           <View style={styles.adCard}>
-            <Text style={styles.productTitle}>شاهد إعلاناً واحصل على 50 عملة</Text>
+            <Text style={styles.productTitle}>شاهد إعلاناً واحصل على 50 عملة ({adRewardsToday}/10 خلال 24 ساعة)</Text>
             <Text style={styles.productDescription}>اختياري بالكامل. لن يظهر إعلان أثناء المباراة أو دون طلبك.</Text>
             <TouchableOpacity style={[styles.adButton, adStatus !== 'loaded' && styles.disabled]}
-              disabled={adStatus !== 'loaded'} onPress={() => { setAdMessage(''); showRewardedAd(); }}>
-              <Text style={styles.buyText}>{adStatus === 'loaded' ? '▶ مشاهدة الإعلان' : adStatus === 'loading' ? 'جارٍ تحميل الإعلان...' : 'الإعلان غير جاهز'}</Text>
+              disabled={adStatus !== 'loaded' || adRewardsToday >= 10} onPress={() => { setAdMessage(''); showRewardedAd(); }}>
+              <Text style={styles.buyText}>{adRewardsToday >= 10 ? 'اكتمل الحد اليومي' : adStatus === 'loaded' ? '▶ مشاهدة الإعلان' : adStatus === 'loading' ? 'جارٍ تحميل الإعلان...' : 'الإعلان غير جاهز'}</Text>
             </TouchableOpacity>
             {(adStatus === 'no-fill' || adStatus === 'error') && (
               <TouchableOpacity onPress={retryRewardedAd}><Text style={styles.link}>إعادة المحاولة</Text></TouchableOpacity>
