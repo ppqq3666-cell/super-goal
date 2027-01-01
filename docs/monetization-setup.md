@@ -31,7 +31,7 @@ After the products are configured, activate only those products in Supabase:
 3. Store the full service-account JSON as a Supabase Edge Function secret named GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.
 4. The app package name is com.supergoal.game. The Edge Function uses this value by default; GOOGLE_PLAY_PACKAGE_NAME may override it if the Android package is intentionally changed.
 5. Keep SUPABASE_SERVICE_ROLE_KEY server-side only. Never add it to the Expo app.
-6. The verify-play-purchase function verifies the token with Google, hashes the token before storage, applies the entitlement idempotently, then acknowledges the purchase.
+6. The verify-play-purchase function verifies the token with Google, hashes the token before storage, applies the entitlement idempotently, then acknowledges the purchase. It defaults to `com.supergoal.game`; set `GOOGLE_PLAY_PACKAGE_NAME` only if you intentionally change the Android package.
 
 
 ## Purchase refunds and revocations (RTDN)
@@ -75,6 +75,19 @@ The app currently uses Google's official test App IDs and the rewarded test unit
 - Test a pending purchase, successful purchase, cancellation, duplicate callback, restore, and a refunded/revoked purchase.
 - Test AdMob SSV with the AdMob dashboard test tool before releasing real ad traffic.
 - Replace all test AdMob IDs before production release.
+
+## Daily login reward
+
+- Each account can claim 25 free coins once per UTC calendar day.
+- The reward is granted by an authenticated Edge Function and a server-side idempotent database transaction; reinstalling the app or changing devices does not reset it.
+- The daily reward never requires an ad or purchase.
+
+## Purchase history and account safety
+
+- Players can see their latest verified purchase records in the store screen.
+- Google Play restore uses the native store's current available purchases and verifies every token with the server before restoring ownership.
+- A refunded or revoked purchase token cannot reactivate an entitlement if an old restore callback is replayed.
+- Match submission is capped at eight records per rolling minute per account inside an atomic database lock; idempotency keys cannot be reused across accounts.
 
 ## Fairness rules
 
