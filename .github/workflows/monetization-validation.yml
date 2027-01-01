@@ -1,0 +1,32 @@
+name: SUPER GOAL monetization validation
+
+on:
+  push:
+    branches:
+      - monetization-foundation
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+jobs:
+  expo-validation:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Validate Expo configuration and dependencies
+        run: npx expo-doctor@latest
+      - name: Bundle Android JavaScript
+        run: npx expo export --platform android --output-dir dist-android
