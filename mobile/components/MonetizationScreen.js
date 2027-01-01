@@ -46,7 +46,6 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
       supabase.from('wallet_ledger').select('event_id').eq('user_id', user.id).eq('event_type', 'mission_reward').like('event_id', 'daily-login:%').order('created_at', { ascending: false }).limit(7),
       supabase.from('game_seasons').select('season_id,title,starts_at,ends_at').eq('is_active', true).order('starts_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('season_rewards').select('id,season_id,track,level,reward_type,coins,product_id').order('level'),
-      supabase.from('season_progress').select('xp').eq('user_id', user.id),
       supabase.from('season_claims').select('season_id,track,level').eq('user_id', user.id),
     ]);
     const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, claimsResult].find((result) => result.error);
