@@ -5,21 +5,22 @@
     "version": "1.0.0",
     "orientation": "default",
     "userInterfaceStyle": "dark",
-    "newArchEnabled": true,
     "android": {
       "package": "com.supergoal.game",
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#101a49"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.supergoal.game"
+      "bundleIdentifier": "com.supergoal.game",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
-    "splash": {
-      "backgroundColor": "#101a49"
-    }
+    "plugins": [
+      "expo-secure-store"
+    ]
   }
 }

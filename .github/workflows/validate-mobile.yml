@@ -1,0 +1,44 @@
+name: Validate SUPER GOAL mobile app
+
+on:
+  pull_request:
+    paths:
+      - 'index.html'
+      - 'mobile/**'
+      - 'supabase/**'
+      - '.github/workflows/validate-mobile.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package.json
+      - name: Install dependencies
+        working-directory: mobile
+        run: npm install --no-audit --no-fund
+      - name: Validate game JavaScript
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const html = fs.readFileSync('index.html', 'utf8');
+          const match = html.match(/<script>([\s\S]*?)<\/script>/i);
+          if (!match) throw new Error('Game script was not found');
+          new Function(match[1]);
+          const bundle = fs.readFileSync('mobile/gameHtml.js', 'utf8');
+          if (!bundle.includes('SUPER GOAL')) throw new Error('Bundled game HTML is missing');
+          console.log('Game JavaScript syntax and bundled HTML are valid.');
+          NODE
+      - name: Check Expo dependencies
+        working-directory: mobile
+        run: npx expo-doctor
+      - name: Export Android bundle
+        working-directory: mobile
+        run: npx expo export --platform android --output-dir dist
