@@ -72,7 +72,7 @@ export default function App() {
     return()=>{alive=false;subscription.unsubscribe();appState.remove()};
   },[loadProfile]);
 
-  const html=useMemo(()=>profile?makeGameHtml(profile):'', [profile]);
+  const html=useMemo(()=>profile?makeGameHtml(profile):'', [profile?.id]);
 
   const onMessage=useCallback(async(event)=>{
     let message;
