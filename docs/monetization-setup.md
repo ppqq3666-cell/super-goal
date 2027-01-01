@@ -79,7 +79,7 @@ The app currently uses Google's official test App IDs and the rewarded test unit
 ## Fairness rules
 
 - No interstitials during or between matches.
-- Rewarded ads are always user-initiated.
+- Rewarded ads are always user-initiated and capped at 10 verified rewards per rolling 24 hours.
 - Cosmetic purchases do not change speed, hit power, stamina, or match outcomes.
 - Free and premium season tracks progress through play; the premium track adds cosmetics and convenience, not competitive stats.
 - Season XP is capped at 20 accepted match events per rolling 24 hours. Match results are still client-reported by the existing game engine and are not authoritative esports results.
