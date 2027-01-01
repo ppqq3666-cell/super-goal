@@ -10,13 +10,20 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#101a49"
-      }
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
+      ]
     },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.supergoal.game",
       "config": {
         "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "يحتاج SUPER GOAL إلى المايك للتحدث مع خصمك أثناء المباراة."
       }
     },
     "plugins": [
@@ -28,7 +35,9 @@
           "androidAppId": "ca-app-pub-3940256099942544~3347511713",
           "iosAppId": "ca-app-pub-3940256099942544~1458002511"
         }
-      ]
+      ],
+      "@livekit/react-native-expo-plugin",
+      "@config-plugins/react-native-webrtc"
     ],
     "scheme": "supergoal"
   }
