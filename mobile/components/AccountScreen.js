@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase';
 
 const AVATARS = ['⚽','🦅','🐯','🤖','🥷','👑','🌟','🔥','🐼','🦊','🐉','🚀'];
 
-export default function AccountScreen({ user, profile, onClose, onSaved, onSignOut, onLeaderboard, onHistory, onFriends }) {
+export default function AccountScreen({ user, profile, onClose, onSaved, onSignOut, onLeaderboard, onHistory, onFriends, onStore }) {
   const [displayName, setDisplayName] = useState(profile?.display_name || '');
   const [username, setUsername] = useState(profile?.username || '');
   const [avatar, setAvatar] = useState(profile?.avatar_emoji || '⚽');
@@ -59,6 +59,7 @@ export default function AccountScreen({ user, profile, onClose, onSaved, onSignO
         <TouchableOpacity style={[styles.primary,busy&&styles.disabled]} onPress={save} disabled={busy}>
           {busy ? <ActivityIndicator color="#281600" /> : <Text style={styles.primaryText}>حفظ التعديلات</Text>}
         </TouchableOpacity>
+        <TouchableOpacity style={styles.secondary} onPress={onStore}><Text style={styles.secondaryText}>🛒 المتجر والمكافآت</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondary} onPress={onFriends}><Text style={styles.secondaryText}>👥 البحث عن لاعبين وإضافة أصدقاء</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondary} onPress={onHistory}><Text style={styles.secondaryText}>📜 سجل مبارياتي</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondary} onPress={onLeaderboard}>
