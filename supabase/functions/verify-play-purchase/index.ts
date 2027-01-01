@@ -20,7 +20,7 @@ Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
  const auth=req.headers.get("Authorization"); if(!auth?.startsWith("Bearer "))return json({error:"unauthorized"},401);
  const url=Deno.env.get("SUPABASE_URL"), anon=Deno.env.get("SUPABASE_ANON_KEY"), service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
- const saText=Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"), packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME");
+ const saText=Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON"), packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME") || "com.supergoal.game";
  if(!url||!anon||!service)return json({error:"server_not_configured"},500);
  if(!saText||!packageName)return json({error:"google_play_not_configured"},503);
  const userClient=createClient(url,anon,{auth:{persistSession:false,autoRefreshToken:false}});
