@@ -50,7 +50,7 @@ Deno.serve(async(req:Request)=>{
    p_purchased_at:purchase.purchaseCompletionTime||purchase.startTime||null,
    p_platform_metadata:{purchase_state:state,acknowledgement_state:purchase.acknowledgementState||null,product_id:productId}
   });
-  if(grantError)return json({error:grantError.message.includes("purchase_token_already_assigned")?"purchase_already_linked":"purchase_grant_failed"},409);
+  if(grantError)return json({error:grantError.message.includes("purchase_token_already_assigned")?"purchase_already_linked_or_revoked":"purchase_grant_failed"},409);
   const ackUrl="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+encodeURIComponent(packageName)+"/purchases/products/"+encodeURIComponent(productId)+"/tokens/"+encodeURIComponent(token)+":acknowledge";
   const ack=await fetch(ackUrl,{method:"POST",headers:{Authorization:"Bearer "+access,"Content-Type":"application/json"},body:"{}"});
   if(!ack.ok&&ack.status!==409)console.error("Google Play acknowledgement pending",ack.status);
