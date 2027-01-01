@@ -29,7 +29,7 @@ After the products are configured, activate only those products in Supabase:
 1. In Google Play Console, create and link a Google Cloud service account with the required Play Console permissions to view orders and manage purchases.
 2. Enable Google Play Android Developer API for that Cloud project.
 3. Store the full service-account JSON as a Supabase Edge Function secret named GOOGLE_PLAY_SERVICE_ACCOUNT_JSON.
-4. Set GOOGLE_PLAY_PACKAGE_NAME=com.supergoal.game.
+4. The app package name is com.supergoal.game. The Edge Function uses this value by default; GOOGLE_PLAY_PACKAGE_NAME may override it if the Android package is intentionally changed.
 5. Keep SUPABASE_SERVICE_ROLE_KEY server-side only. Never add it to the Expo app.
 6. The verify-play-purchase function verifies the token with Google, hashes the token before storage, applies the entitlement idempotently, then acknowledges the purchase.
 
