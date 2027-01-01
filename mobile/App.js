@@ -18,8 +18,8 @@ function makeGameHtml(profile) {
     "localStorage.setItem(key, JSON.stringify(current));",
     "} catch (_) {}",
     "window.__SG_AUTH_USER_ID = " + JSON.stringify(profile.id) + ";",
-  ].join("\\n");
-  return GAME_HTML.replace("<script>\\n'use strict';", "<script>\\n'use strict';\\n" + bootstrap);
+  ].join("\n");
+  return GAME_HTML.replace("<script>\n'use strict';", "<script>\n'use strict';\n" + bootstrap);
 }
 
 export default function App() {
