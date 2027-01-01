@@ -118,6 +118,26 @@ export default function App() {
       webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(list)+','+JSON.stringify(roomReady.current)+','+JSON.stringify(id)+'); true;');
     };
     channel.on('presence',{event:'sync'},publish)
+      .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_invites',filter:'invitee_id=eq.'+session.user.id},({new:invite})=>{
+        if(!invite||invite.status!=='pending'||new Date(invite.expires_at).getTime()<Date.now())return;
+        Alert.alert('دعوة مباراة ⚽','صديقك يدعوك للعب أونلاين. تريد قبول الدعوة؟',[
+          {text:'رفض',style:'cancel',onPress:()=>{supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).then(()=>{});}},
+          {text:'قبول واللعب',onPress:async()=>{
+            const {error}=await supabase.from('game_invites').update({status:'accepted'}).eq('id',invite.id);
+            if(error){Alert.alert('الدعوة',error.message);return;}
+            let peerEntry=null;
+            for(let attempt=0;attempt<12&&!peerEntry;attempt++){
+              peerEntry=Object.entries(roomPeers.current).find(([,presence])=>presence.userId===invite.inviter_id);
+              if(!peerEntry)await new Promise(resolve=>setTimeout(resolve,500));
+            }
+            if(peerEntry){
+              const peer=peerEntry[0];
+              webView.current?.injectJavaScript('window.SG_JOIN_FRIEND_ROOM && window.SG_JOIN_FRIEND_ROOM('+JSON.stringify(peer)+'); true;');
+              setFriendsOpen(false);
+            }else Alert.alert('الغرفة','قبلت الدعوة، لكن غرفة صديقك غير متاحة الآن. اطلب منه إرسال دعوة جديدة.');
+          }}
+        ]);
+      })
       .on('broadcast',{event:'sg-state'},({payload})=>{
         if(!payload?.peer||payload.peer===id)return;
         roomPeers.current[payload.peer]={...(roomPeers.current[payload.peer]||{}),...(payload.presence||{})};
@@ -224,7 +244,12 @@ export default function App() {
       <MatchHistoryScreen userId={session.user.id} onClose={()=>setHistoryOpen(false)}/>
     </Modal>
     <Modal visible={friendsOpen} animationType="slide" onRequestClose={()=>setFriendsOpen(false)}>
-      <FriendsScreen userId={session.user.id} onClose={()=>setFriendsOpen(false)}/>
+      <FriendsScreen userId={session.user.id} onClose={()=>setFriendsOpen(false)} onInvite={async(friend)=>{
+        const {data,error}=await supabase.from('game_invites').insert({inviter_id:session.user.id,invitee_id:friend.id}).select('id').single();
+        if(error){Alert.alert('دعوة اللعب',error.message);return;}
+        webView.current?.injectJavaScript('window.SG_CREATE_FRIEND_ROOM && window.SG_CREATE_FRIEND_ROOM('+JSON.stringify(friend.id)+'); true;');
+        Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
+      }}/>
     </Modal>
   </View>;
 }
