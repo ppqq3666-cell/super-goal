@@ -33,7 +33,7 @@ function makeGameHtml(profile, cloudSave, ownedProducts) {
 
 export default function App() {
   const webView = useRef(null);
-  const [session,setSession]=useState(null);
+  const [session,setSession]=useState(null);\n  const [guestMode,setGuestMode]=useState(false);
   const [profile,setProfile]=useState(null);
   const [cloudSave,setCloudSave]=useState(null);
   const [ownedProducts,setOwnedProducts]=useState([]);
@@ -174,8 +174,8 @@ export default function App() {
   const onMessage=useCallback(async(event)=>{
     let message;
     try{message=JSON.parse(event.nativeEvent.data)}catch(_){return}
-    if(message.type==='profile-edit'){setAccountOpen(true);return}
-    if(message.type==='store'){setStoreOpen(true);return}
+    if(message.type==='profile-edit'){if(guestMode){Alert.alert('حساب اللاعب','سجّل الدخول للوصول إلى إعدادات الحساب.');return;}setAccountOpen(true);return}
+    if(message.type==='store'){if(guestMode){Alert.alert('المتجر','تحتاج إلى تسجيل الدخول حتى تُحفظ مشترياتك.');return;}setStoreOpen(true);return}
     if(message.type==='room-presence'){
       const patch=message.presence||{};
       const id=roomSession.current;
@@ -185,7 +185,7 @@ export default function App() {
       if(channel&&roomReady.current)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
       return;
     }
-    if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){
+    if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){\n      if(guestMode)return;
       if(saveTimer.current)clearTimeout(saveTimer.current);
       const saveData=message.save;
       saveTimer.current=setTimeout(async()=>{
@@ -194,8 +194,8 @@ export default function App() {
       },1000);
       return;
     }
-    if(message.type==='leaderboard'){setLeaderboardOpen(true);return}
-    if(message.type==='match-result'){
+    if(message.type==='leaderboard'){if(guestMode){Alert.alert('لوحة المتصدرين','سجّل الدخول حتى يظهر اسمك في لوحة المتصدرين.');return;}setLeaderboardOpen(true);return}
+    if(message.type==='match-result'){\n      if(guestMode)return;
       try{
         const {error}=await supabase.functions.invoke('record-match',{body:{
           idempotency_key:message.idempotency_key,mode:message.mode,
@@ -204,7 +204,7 @@ export default function App() {
         if(error)Alert.alert('حفظ نتيجة المباراة','تعذر حفظ النتيجة على الحساب: '+error.message);
       }catch(error){Alert.alert('حفظ نتيجة المباراة',error.message||'تحقق من اتصال الإنترنت.');}
     }
-  },[session?.user?.id]);
+  },[session?.user?.id,guestMode]);
 
   const onProfileSaved=(next)=>{
     setProfile(next);
@@ -241,7 +241,7 @@ export default function App() {
   },[onBack]);
 
   if(loading)return <View style={styles.center}><StatusBar hidden/><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جارٍ التحقق من حسابك...</Text></View>;
-  if(!session)return <><StatusBar hidden/><AuthScreen/></>;
+  if(!session&&!guestMode)return <><StatusBar hidden/><AuthScreen onGuest={()=>{setGuestMode(true);setProfile({id:'guest-local',username:'guest',display_name:'ضيف',avatar_emoji:'⚽'});setCloudSave(null);setOwnedProducts([]);ownedProductsRef.current=[];}}/></>;
   if(!profile)return <View style={styles.center}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جارٍ تحميل ملف اللاعب...</Text></View>;
 
   return <View style={styles.root}>
@@ -259,17 +259,17 @@ export default function App() {
       }}
     />
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
-    <Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
+    {session&&<Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
         onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}} onStore={()=>{setAccountOpen(false);setStoreOpen(true)}}/>
     </Modal>
-    <Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
+    {session&&<Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
       <LeaderboardScreen onClose={()=>setLeaderboardOpen(false)}/>
     </Modal>
-    <Modal visible={historyOpen} animationType="slide" onRequestClose={()=>setHistoryOpen(false)}>
+    {session&&<Modal visible={historyOpen} animationType="slide" onRequestClose={()=>setHistoryOpen(false)}>
       <MatchHistoryScreen userId={session.user.id} onClose={()=>setHistoryOpen(false)}/>
     </Modal>
-    <Modal visible={friendsOpen} animationType="slide" onRequestClose={()=>setFriendsOpen(false)}>
+    {session&&<Modal visible={friendsOpen} animationType="slide" onRequestClose={()=>setFriendsOpen(false)}>
       <FriendsScreen userId={session.user.id} onClose={()=>setFriendsOpen(false)} onInvite={async(friend)=>{
         const {data,error}=await supabase.from('game_invites').insert({inviter_id:session.user.id,invitee_id:friend.id}).select('id').single();
         if(error){Alert.alert('دعوة اللعب',error.message);return;}
@@ -277,7 +277,7 @@ export default function App() {
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
     </Modal>
-    <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
+    {session&&<Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
       <MonetizationScreen user={session.user} initialOwnedProducts={ownedProducts} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
