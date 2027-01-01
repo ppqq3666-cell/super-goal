@@ -82,10 +82,10 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     const productId = purchase?.productId;
     if (!token || !productId) {
       Alert.alert('الشراء', 'لم نستلم رمز عملية الشراء من Google Play. لم نمنح أي عنصر.');
-      return false;
+      return;
     }
     const purchaseKey = productId + ':' + token;
-    if (processingPurchases.current.has(purchaseKey)) return false;
+    if (processingPurchases.current.has(purchaseKey)) return;
     processingPurchases.current.add(purchaseKey);
     setBusyProduct(productId);
     try {
@@ -98,10 +98,10 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
       }
       await refresh();
       Alert.alert('تم الشراء بنجاح', 'تم التحقق من عملية الشراء وإضافة المنتج إلى حسابك.');
-      return true;
+      return;
     } catch (error) {
       Alert.alert('التحقق من الشراء', error.message || 'سنحاول التحقق مجدداً عند فتح المتجر.');
-      return false;
+      return;
     } finally {
       processingPurchases.current.delete(purchaseKey);
       setBusyProduct('');
@@ -117,14 +117,12 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     finishTransaction,
     getAvailablePurchases,
   } = useIAP({
-    autoFinishTransactions: false,
-    onPurchaseSuccess: (purchase) => { processPurchase(purchase); },
+    onPurchaseSuccess: (purchase) => processPurchase(purchase),
     onPurchaseError: (error) => {
       if (error?.code !== 'UserCancelled' && error?.code !== 'user-cancelled') {
         Alert.alert('تعذر إكمال الشراء', error?.message || 'حاول مرة أخرى.');
       }
     },
-    onError: (error) => console.warn('Google Play Billing:', error),
   });
 
   finishTransactionRef.current = finishTransaction;
@@ -145,9 +143,9 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     })();
   }, [availablePurchases, processPurchase, refresh]);
 
-  const { status: adStatus, show: showRewardedAd, retry: retryRewardedAd, earnedReward } = useRewardedAd({
+  const { status: adStatus, show: showRewardedAd, load: loadRewardedAd, retry: retryRewardedAd, earnedReward } = useRewardedAd({
     adUnitId: process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT_ID || TestIds.REWARDED,
-    autoLoad: adsReady,
+    autoLoad: false,
     requestOptions: {
       serverSideVerificationOptions: {
         userId: user.id,
@@ -155,6 +153,10 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
       },
     },
   });
+
+  useEffect(() => {
+    if (adsReady) loadRewardedAd();
+  }, [adsReady, loadRewardedAd]);
 
   useEffect(() => {
     if (!earnedReward) return;
