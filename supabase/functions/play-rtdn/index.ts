@@ -15,57 +15,60 @@ async function getGoogleAccessToken(sa:Record<string,string>) {
  const data=await response.json(); if(!response.ok||!data.access_token)throw new Error("google_oauth_failed"); return String(data.access_token);
 }
 async function verifyPubSubToken(req:Request) {
- const expectedAudience=Deno.env.get("PLAY_PUBSUB_AUDIENCE")||"";
- const expectedEmail=Deno.env.get("PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL")||"";
- const bearer=req.headers.get("Authorization")||"";
- if(!expectedAudience||!expectedEmail||!bearer.startsWith("Bearer "))return false;
- const token=bearer.slice(7);
- const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(token));
+ const audience=Deno.env.get("PLAY_PUBSUB_AUDIENCE")||"", email=Deno.env.get("PLAY_PUBSUB_SERVICE_ACCOUNT_EMAIL")||"";
+ const header=req.headers.get("Authorization")||"";
+ if(!audience||!email||!header.startsWith("Bearer "))return false;
+ const response=await fetch("https://oauth2.googleapis.com/tokeninfo?id_token="+encodeURIComponent(header.slice(7)));
  if(!response.ok)return false;
  const claims=await response.json();
- return claims.aud===expectedAudience && claims.email===expectedEmail &&
-   (claims.email_verified===true || claims.email_verified==="true") &&
-   Number(claims.exp)>Math.floor(Date.now()/1000) &&
-   ["accounts.google.com","https://accounts.google.com"].includes(claims.iss);
+ return claims.aud===audience&&claims.email===email&&(claims.email_verified===true||claims.email_verified==="true")&&
+   Number(claims.exp)>Math.floor(Date.now()/1000)&&["accounts.google.com","https://accounts.google.com"].includes(claims.iss);
 }
 Deno.serve(async(req:Request)=>{
  if(req.method!=="POST")return json({error:"method_not_allowed"},405);
- try {
+ try{
   if(!await verifyPubSubToken(req))return json({error:"unauthorized_pubsub_push"},401);
-  const body=await req.json();
-  const encoded=body?.message?.data;
+  const body=await req.json(), encoded=body?.message?.data;
   if(typeof encoded!=="string")return json({error:"invalid_pubsub_message"},400);
   const decoded=atob(encoded);
   const notification=JSON.parse(new TextDecoder().decode(Uint8Array.from(decoded,c=>c.charCodeAt(0))));
   if(notification.testNotification)return new Response("OK",{status:200});
-  const oneTime=notification.oneTimeProductNotification;
-  if(!oneTime || Number(oneTime.notificationType)!==2)return new Response("OK",{status:200});
-  const purchaseToken=oneTime.purchaseToken;
-  const productId=oneTime.sku;
+  const oneTime=notification.oneTimeProductNotification, voided=notification.voidedPurchaseNotification;
+  const oneTimeCanceled=oneTime&&Number(oneTime.notificationType)===2;
+  const voidedOneTime=voided&&Number(voided.productType)===2;
+  if(!oneTimeCanceled&&!voidedOneTime)return new Response("OK",{status:200});
+  const purchaseToken=oneTime?.purchaseToken||voided?.purchaseToken;
+  if(!purchaseToken)return json({error:"purchase_token_missing"},400);
   const packageName=Deno.env.get("GOOGLE_PLAY_PACKAGE_NAME")||"com.supergoal.game";
   const saText=Deno.env.get("GOOGLE_PLAY_SERVICE_ACCOUNT_JSON");
-  const supabaseUrl=Deno.env.get("SUPABASE_URL");
-  const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
-  if(!purchaseToken||!productId||!saText||!supabaseUrl||!serviceKey)return json({error:"rtdn_not_configured"},503);
+  const supabaseUrl=Deno.env.get("SUPABASE_URL"), serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+  if(!saText||!supabaseUrl||!serviceKey)return json({error:"rtdn_not_configured"},503);
   if(notification.packageName!==packageName)return json({error:"package_name_mismatch"},400);
   const access=await getGoogleAccessToken(JSON.parse(saText));
-  const api="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+encodeURIComponent(packageName)+"/purchases/productsv2/tokens/"+encodeURIComponent(purchaseToken);
-  const response=await fetch(api,{headers:{Authorization:"Bearer "+access}});
-  const purchase=await response.json();
-  if(!response.ok)return json({error:"google_purchase_lookup_failed"},503);
-  const state=purchase.purchaseStateContext?.purchaseState;
-  if(!["CANCELLED","PURCHASE_STATE_CANCELLED"].includes(String(state)))return json({error:"purchase_state_not_yet_cancelled"},503);
+  const now=Date.now(), start=Math.max(now-30*24*60*60*1000,Number(notification.eventTimeMillis||now)-24*60*60*1000);
+  let pageToken="", confirmed=false;
+  for(let page=0;page<10;page++){
+   const params=new URLSearchParams({startTime:String(start),endTime:String(now),maxResults:"1000",type:"0"});
+   if(pageToken)params.set("token",pageToken);
+   const endpoint="https://androidpublisher.googleapis.com/androidpublisher/v3/applications/"+encodeURIComponent(packageName)+"/purchases/voidedpurchases?"+params.toString();
+   const response=await fetch(endpoint,{headers:{Authorization:"Bearer "+access}});
+   const data=await response.json();
+   if(!response.ok)return json({error:"google_voided_purchase_lookup_failed"},503);
+   const matches=Array.isArray(data.voidedPurchases)?data.voidedPurchases:[];
+   confirmed=matches.some((item:Record<string,unknown>)=>item.purchaseToken===purchaseToken&&(!voided?.orderId||item.orderId===voided.orderId));
+   if(confirmed)break;
+   pageToken=data.tokenPagination?.nextPageToken||"";
+   if(!pageToken)break;
+  }
+  if(!confirmed)return json({error:"voided_purchase_not_yet_confirmed"},503);
   const digest=new Uint8Array(await crypto.subtle.digest("SHA-256",encoder.encode(purchaseToken)));
   const tokenHash=Array.from(digest).map(b=>b.toString(16).padStart(2,"0")).join("");
   const admin=createClient(supabaseUrl,serviceKey,{auth:{persistSession:false,autoRefreshToken:false}});
   const {error}=await admin.rpc("revoke_verified_purchase",{
-    p_purchase_token_sha256:tokenHash,
-    p_reason:"one_time_product_canceled",
-    p_platform_metadata:{product_id:productId,notification_type:2,event_time_millis:notification.eventTimeMillis||null}
+   p_purchase_token_sha256:tokenHash,p_reason:"google_play_voided_purchase",
+   p_platform_metadata:{product_id:oneTime?.sku||null,order_id:voided?.orderId||null,event_time_millis:notification.eventTimeMillis||null}
   });
   if(error){console.error("Purchase revocation failed:",error);return json({error:"purchase_revocation_failed"},503)}
   return new Response("OK",{status:200});
- } catch(error) {
-  console.error("Play RTDN error:",error); return json({error:"rtdn_processing_failed"},503);
- }
+ }catch(error){console.error("Play RTDN error:",error);return json({error:"rtdn_processing_failed"},503)}
 });
