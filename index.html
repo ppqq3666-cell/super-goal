@@ -6,7 +6,7 @@
 <title>SUPER GOAL — World Challenge V7</title>
 <meta name="theme-color" content="#101a49">
 <meta name="description" content="SUPER GOAL — لعبة كرة قدم أركيد عربية بشخصيات ومهارات خارقة ومنافسات محلية وأونلاين.">
-<meta name="claude:search" content="SUPER GOAL is an original Arabic 3D cartoon 1v1 side-view head football game. Play against an AI or a friend on one keyboard with touch buttons or keys, super powers, goalkeepers, stadiums, a coin shop and levels.">
+
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 html,body{width:100%;height:100%;overflow:hidden;background:#0b1030;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;touch-action:none}
@@ -100,7 +100,7 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
     <button class="gold" id="hostBtn"></button>
     <div id="hosts" style="display:flex;flex-direction:column;gap:8px"></div>
     <button id="micBtn">🎙 تفعيل المايك</button><div id="micState"></div>
-    <div style="color:#b9c2ff;font-size:.85em">ليلعب معك صديقك: ادعه من زر المشاركة في صفحة اللعبة (يحتاج حساب Claude)، ثم افتحا اللعبة في الوقت نفسه.</div>
+    <div style="color:#b9c2ff;font-size:.85em">أنشئ غرفة أونلاين أو انضم إلى غرفة لاعب آخر. يتطلب اللعب حساب SUPER GOAL واتصالاً بالإنترنت.</div>
   </div>
 </div>
 
@@ -123,6 +123,32 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
 <div class="welcome" id="welcome"><div class="welcome-box"><div style="font-size:54px">⚽</div><h1 style="font-size:34px">SUPER GOAL</h1><h2 id="welcomeTitle">أهلاً بك في الملعب!</h2><p id="welcomeHint">أنشئ ملف لاعب محلياً واختر صورتك قبل البداية.</p><input id="playerNameInput" maxlength="18" autocomplete="nickname" placeholder="اكتب اسم اللاعب"><div style="color:#ffd23a;margin-top:13px;font-weight:900">اختر صورتك الشخصية</div><div class="avatar-grid" id="avatarGrid"></div><button class="gold" id="saveProfileBtn">🚀 دخول اللعبة</button><div style="color:#aebcff;font-size:12px;margin-top:10px">هذا ملف لاعب محفوظ على جهازك، وليس حساباً موثقاً بكلمة مرور.</div></div></div>
 </div>
 <input id="sgImportFile" type="file" accept="application/json,.json" style="display:none">
+<script>
+(function(){
+ const peers={}; const callbacks=[];
+ const peerId='native-session';
+ window.__SG_ROOM_UPDATE=function(next,ready,id){
+  Object.keys(peers).forEach(k=>delete peers[k]);
+  (next||[]).forEach(p=>{peers[p.peer]=p.presence||{}});
+  window.__SG_ROOM_READY=!!ready;
+  window.__SG_ROOM_PEER_ID=id||peerId;
+  callbacks.forEach(fn=>{try{fn()}catch(_){}});
+ };
+ window.SG_ROOM={connect:async function(){
+  return {
+   connected:()=>!!window.__SG_ROOM_READY,
+   presence:async function(patch){
+    if(!window.ReactNativeWebView)throw new Error('Supabase Realtime bridge unavailable');
+    window.ReactNativeWebView.postMessage(JSON.stringify({type:'room-presence',presence:patch}));
+    return true;
+   },
+   peers:()=>Object.keys(peers).map(id=>({peer:id,presence:peers[id],sameTab:id===(window.__SG_ROOM_PEER_ID||peerId)})),
+   onPeers:(fn)=>{callbacks.push(fn);return()=>{const i=callbacks.indexOf(fn);if(i>=0)callbacks.splice(i,1)}},
+   onConnection:(fn)=>{callbacks.push(fn);if(window.__SG_ROOM_READY)fn();return()=>{const i=callbacks.indexOf(fn);if(i>=0)callbacks.splice(i,1)}}
+  };
+ }};
+})();
+</script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
@@ -628,14 +654,14 @@ const net={room:null,tried:false,role:null,opp:null,emN:0,em:null,ev:[],evN:0,se
  me(){const p=this.peers().find(p=>p.sameTab);return p?p.peer:null},
  peer(id){return this.peers().find(p=>p.peer===id)}};
 function connect(){if(net.tried)return;net.tried=true;lobbyRender();
- const use=window.claude&&window.claude.use;if(!use){net.failed=true;lobbyRender();return}
- window.claude.use('room').then(r=>{if(!r){net.failed=true;lobbyRender();return}net.room=r;
+ const use=window.SG_ROOM&&window.SG_ROOM.connect;if(!use){net.failed=true;lobbyRender();return}
+ window.SG_ROOM.connect().then(r=>{if(!r){net.failed=true;lobbyRender();return}net.room=r;
   r.onPeers(()=>onPeers(),()=>{net.failed=true;net.room=null;lobbyRender()});r.onConnection(()=>lobbyRender(),()=>{});profile();lobbyRender()}).catch(()=>{net.failed=true;lobbyRender()})}
 function profile(){net.push({c:save.char,k:save.kit,pw:save.power,name:save.profile.name||'لاعب',avatar:save.profile.avatar||'⚽',userId:window.__SG_AUTH_USER_ID||null})}
 function leaveOnline(){net.role=null;net.opp=null;net.st=null;net.starting=null;net.em=null;net.push({host:null,join:null,opp:null,m:null,st:null,ev:null,in:null,em:null,vc:null})}
 function lobbyRender(){if(screen!=='online')return;const list=$('hosts');list.textContent='';
  const up=net.room&&net.room.connected();
- $('netState').textContent=net.failed?'تعذّر الاتصال. افتح اللعبة من رابطها على claude.ai وأنت مسجّل الدخول.':!up?'جارٍ الاتصال…':net.role==='host'?'⏳ غرفتك مفتوحة. بانتظار صديقك ليضغط «انضم»…':net.role==='guest'?'⏳ جارٍ بدء المباراة…':'أنشئ غرفة، أو انضم إلى غرفة صديقك';
+ $('netState').textContent=net.failed?'تعذّر الاتصال. تحقق من اتصال الإنترنت وحاول مرة أخرى.':!up?'جارٍ الاتصال…':net.role==='host'?'⏳ غرفتك مفتوحة. بانتظار صديقك ليضغط «انضم»…':net.role==='guest'?'⏳ جارٍ بدء المباراة…':'أنشئ غرفة، أو انضم إلى غرفة صديقك';
  $('hostBtn').disabled=!up;$('hostBtn').textContent=net.role?'إلغاء':'➕ أنشئ غرفة';
  if(!up||net.role)return;
  net.peers().filter(p=>!p.sameTab&&p.presence.host&&!p.presence.opp).forEach(p=>{const b=document.createElement('div');b.className='room-card';const av=document.createElement('span');av.className='room-avatar';av.textContent=p.presence.avatar||'⚽';const info=document.createElement('span');info.style.flex='1';info.innerHTML='<b></b><small style="display:block;color:#b9c2ff">غرفة مفتوحة · '+find(CHARS,p.presence.c).n+'</small>';info.querySelector('b').textContent=p.presence.name||'لاعب';const join=document.createElement('button');join.className='green';join.textContent='انضم ⚔️';join.onclick=()=>{audio();unlockVoice();net.role='guest';net.opp=p.peer;net.seen=0;net.stN=0;net.st=null;net.oppEm=(p.presence.em||[0])[0];net.push({c:save.char,k:save.kit,pw:save.power,name:save.profile.name||'لاعب',avatar:save.profile.avatar||'⚽',userId:window.__SG_AUTH_USER_ID||null,join:p.peer});lobbyRender()};b.append(av,info,join);list.appendChild(b)})}
@@ -704,7 +730,7 @@ const micOn=()=>{try{return localStorage.getItem('sg_mic')==='1'}catch(e){return
 function toast(t){const e=$('com');e.textContent=t;e.classList.add('on');comT=2.5;comP=3}
 async function enableMic(){const out=$('micState');try{localStorage.setItem('sg_back','online')}catch(e){}
  try{const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());try{localStorage.removeItem('sg_back');localStorage.setItem('sg_mic','1')}catch(e){}net.mic=true;out.textContent='✅ المايك جاهز. داخل المباراة اضغط زر 🎙 مطولاً وتكلم.'}
- catch(e){out.textContent='المايك غير متاح الآن. إن ظهرت نافذة سماح ووافقت فاضغط الزر مرة أخرى. تطبيق Claude على الهاتف لا يسمح بالمايك، فافتح الرابط من المتصفح.'}}
+ catch(e){out.textContent='المايك غير متاح الآن. إن ظهرت نافذة سماح ووافقت فاضغط الزر مرة أخرى. قد لا يدعم جهازك أو المتصفح المايكروفون.'}}
 async function talkStart(){if(rec||micBusy)return;micBusy=true;micHeld=true;
  try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
   if(!micHeld){stream.getTracks().forEach(t=>t.stop());micBusy=false;return}
@@ -853,6 +879,18 @@ $('avatarGrid').addEventListener('click',e=>{const b=e.target.closest('[data-ava
 $('saveProfileBtn').addEventListener('click',()=>{const name=$('playerNameInput').value.trim().replace(/[<>]/g,'').slice(0,18);if(name.length<2){$('playerNameInput').focus();$('playerNameInput').placeholder='اكتب اسماً من حرفين أو أكثر';return}save.profile={name,avatar:chosenAvatar,complete:true};persist();$('welcome').classList.remove('on');refresh();if(net.room)profile()});
 $('playerNameInput').addEventListener('keydown',e=>{if(e.key==='Enter')$('saveProfileBtn').click()});
 resize();refresh();try{if(localStorage.getItem('sg_back')==='online'){localStorage.removeItem('sg_back');show('online')}}catch(e){}if(!save.profile.complete)openProfile(false);requestAnimationFrame(loop);
+
+/* Supabase cloud save; localStorage remains an offline cache. */
+(function(){
+ const localPersist=persist;let queued=false;
+ persist=function(){
+  localPersist();
+  if(!window.ReactNativeWebView||queued)return;
+  queued=true;
+  setTimeout(function(){queued=false;try{window.ReactNativeWebView.postMessage(JSON.stringify({type:'save-sync',save:save}))}catch(_){}},900);
+ };
+ setTimeout(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'save-sync',save:save}))}catch(_){}},1200);
+})();
 </script>
 </body>
 </html>

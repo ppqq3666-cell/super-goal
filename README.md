@@ -20,4 +20,4 @@ Added daily missions with progress tracking for goals, completed matches, and sh
 
 ## Status
 
-This is an HTML game build, not an Android App Bundle (AAB). Before Google Play release, perform device/browser testing, add Android packaging, privacy disclosures, and any required backend services for real online multiplayer.
+The Android app uses Expo + WebView and Supabase as its only backend. Supabase Auth handles accounts, Postgres stores player profiles, cloud save data, match history and statistics, and private Supabase Realtime channels handle online rooms and gameplay state. The browser-only HTML preview can still use local storage, but the signed-in Android app synchronizes progress to Supabase. Claude room transport has been removed; no Lovable database integration was present in this repository.

@@ -10,11 +10,16 @@ import LeaderboardScreen from './components/LeaderboardScreen';
 import MatchHistoryScreen from './components/MatchHistoryScreen';
 import { GAME_HTML } from './gameHtml';
 
-function makeGameHtml(profile) {
+function makeGameHtml(profile, cloudSave) {
   const bootstrap = [
     "try {",
     "const key = 'supergoal_v1';",
+    "const ownerKey = 'supergoal_owner';",
+    "const owner = localStorage.getItem(ownerKey);",
+    "if (owner !== " + JSON.stringify(profile.id) + ") { localStorage.removeItem(key); localStorage.setItem(ownerKey, " + JSON.stringify(profile.id) + "); }",
     "const current = JSON.parse(localStorage.getItem(key) || '{}');",
+    "const cloud = " + JSON.stringify(cloudSave || null) + ";",
+    "if (cloud && typeof cloud === 'object') Object.assign(current, cloud);",
     "current.profile = { name: " + JSON.stringify(profile.display_name || 'لاعب') + ", avatar: " + JSON.stringify(profile.avatar_emoji || '⚽') + ", complete: true };",
     "localStorage.setItem(key, JSON.stringify(current));",
     "} catch (_) {}",
@@ -27,6 +32,13 @@ export default function App() {
   const webView = useRef(null);
   const [session,setSession]=useState(null);
   const [profile,setProfile]=useState(null);
+  const [cloudSave,setCloudSave]=useState(null);
+  const roomSession=useRef('');
+  const roomChannel=useRef(null);
+  const roomReady=useRef(false);
+  const roomPeers=useRef({});
+  const saveTimer=useRef(null);
+  if(!roomSession.current)roomSession.current='sg-'+Math.random().toString(36).slice(2)+Date.now().toString(36);
   const [loading,setLoading]=useState(true);
   const [accountOpen,setAccountOpen]=useState(false);
   const [leaderboardOpen,setLeaderboardOpen]=useState(false);
@@ -47,6 +59,9 @@ export default function App() {
       if(result.error)throw result.error;
       data=result.data;
     }
+    const saved=await supabase.from('player_saves').select('save_data').eq('user_id',user.id).maybeSingle();
+    if(saved.error)throw saved.error;
+    setCloudSave(saved.data?.save_data||null);
     setProfile(data);
   },[]);
 
@@ -65,7 +80,7 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
+        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
@@ -75,12 +90,72 @@ export default function App() {
     return()=>{alive=false;subscription.unsubscribe();appState.remove()};
   },[loadProfile]);
 
-  const html=useMemo(()=>profile?makeGameHtml(profile):'', [profile?.id]);
+  const html=useMemo(()=>profile?makeGameHtml(profile,cloudSave):'', [profile?.id,cloudSave]);
+
+  useEffect(()=>{
+    if(!session?.user?.id||!profile?.id)return;
+    let active=true;
+    const id=roomSession.current;
+    const channel=supabase.channel('supergoal-lobby-v1',{config:{private:true,presence:{key:id},broadcast:{self:false}}});
+    roomChannel.current=channel;
+    roomReady.current=false;
+    const publish=()=>{
+      if(!active)return;
+      const state=channel.presenceState();
+      const connected=new Set();
+      for(const entries of Object.values(state)){
+        for(const entry of entries||[]){
+          const peer=entry.peer;
+          if(!peer)continue;
+          connected.add(peer);
+          roomPeers.current[peer]={...(roomPeers.current[peer]||{}),...entry};
+        }
+      }
+      Object.keys(roomPeers.current).forEach(peer=>{if(peer!==id&&!connected.has(peer))delete roomPeers.current[peer]});
+      const list=Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence}));
+      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(list)+','+JSON.stringify(roomReady.current)+','+JSON.stringify(id)+'); true;');
+    };
+    channel.on('presence',{event:'sync'},publish)
+      .on('broadcast',{event:'sg-state'},({payload})=>{
+        if(!payload?.peer||payload.peer===id)return;
+        roomPeers.current[payload.peer]={...(roomPeers.current[payload.peer]||{}),...(payload.presence||{})};
+        publish();
+      })
+      .subscribe(async status=>{
+        if(status==='SUBSCRIBED'){
+          roomReady.current=true;
+          await channel.track({peer:id,userId:session.user.id,name:profile.display_name||'لاعب',avatar:profile.avatar_emoji||'⚽'});
+          publish();
+        }else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'||status==='CLOSED'){
+          roomReady.current=false;
+          webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE([],false,'+JSON.stringify(id)+'); true;');
+        }
+      });
+    return()=>{active=false;roomReady.current=false;if(roomChannel.current===channel)roomChannel.current=null;supabase.removeChannel(channel);roomPeers.current={};};
+  },[session?.user?.id,profile?.id,profile?.display_name,profile?.avatar_emoji]);
 
   const onMessage=useCallback(async(event)=>{
     let message;
     try{message=JSON.parse(event.nativeEvent.data)}catch(_){return}
     if(message.type==='profile-edit'){setAccountOpen(true);return}
+    if(message.type==='room-presence'){
+      const patch=message.presence||{};
+      const id=roomSession.current;
+      roomPeers.current[id]={...(roomPeers.current[id]||{}),...patch};
+      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})))+','+JSON.stringify(roomReady.current)+','+JSON.stringify(id)+'); true;');
+      const channel=roomChannel.current;
+      if(channel&&roomReady.current)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
+      return;
+    }
+    if(message.type==='save-sync'&&message.save&&typeof message.save==='object'){
+      if(saveTimer.current)clearTimeout(saveTimer.current);
+      const saveData=message.save;
+      saveTimer.current=setTimeout(async()=>{
+        const {error}=await supabase.from('player_saves').upsert({user_id:session.user.id,save_data:saveData,updated_at:new Date().toISOString()},{onConflict:'user_id'});
+        if(error)Alert.alert('حفظ التقدم',error.message);
+      },1000);
+      return;
+    }
     if(message.type==='leaderboard'){setLeaderboardOpen(true);return}
     if(message.type==='match-result'){
       try{
@@ -91,7 +166,7 @@ export default function App() {
         if(error)Alert.alert('حفظ نتيجة المباراة','تعذر حفظ النتيجة على الحساب: '+error.message);
       }catch(error){Alert.alert('حفظ نتيجة المباراة',error.message||'تحقق من اتصال الإنترنت.');}
     }
-  },[]);
+  },[session?.user?.id]);
 
   const onProfileSaved=(next)=>{
     setProfile(next);
@@ -130,7 +205,8 @@ export default function App() {
       onMessage={onMessage} onLoadStart={()=>setWebLoading(true)} onLoadEnd={()=>{
         setWebLoading(false);
         const payload=JSON.stringify({display_name:profile.display_name,avatar_emoji:profile.avatar_emoji});
-        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); true;');
+        const peers=JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})));
+        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); true;');
       }}
     />
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
