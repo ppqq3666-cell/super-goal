@@ -9,6 +9,7 @@ import AccountScreen from './components/AccountScreen';
 import LeaderboardScreen from './components/LeaderboardScreen';
 import MatchHistoryScreen from './components/MatchHistoryScreen';
 import FriendsScreen from './components/FriendsScreen';
+import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
 
 function makeGameHtml(profile, cloudSave) {
@@ -45,6 +46,7 @@ export default function App() {
   const [leaderboardOpen,setLeaderboardOpen]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [friendsOpen,setFriendsOpen]=useState(false);
+  const [storeOpen,setStoreOpen]=useState(false);
   const [webLoading,setWebLoading]=useState(true);
 
   const loadProfile=useCallback(async(user)=>{
@@ -82,7 +84,8 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
+        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);
+        setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
@@ -160,6 +163,7 @@ export default function App() {
     let message;
     try{message=JSON.parse(event.nativeEvent.data)}catch(_){return}
     if(message.type==='profile-edit'){setAccountOpen(true);return}
+    if(message.type==='store'){setStoreOpen(true);return}
     if(message.type==='room-presence'){
       const patch=message.presence||{};
       const id=roomSession.current;
@@ -203,12 +207,13 @@ export default function App() {
   };
 
   const onBack=useCallback(()=>{
+    if(storeOpen){setStoreOpen(false);return true}
     if(friendsOpen){setFriendsOpen(false);return true}
     if(historyOpen){setHistoryOpen(false);return true}
     if(leaderboardOpen){setLeaderboardOpen(false);return true}
     if(accountOpen){setAccountOpen(false);return true}
     return false;
-  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen]);
+  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',onBack);
     return()=>sub.remove();
@@ -235,7 +240,7 @@ export default function App() {
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
     <Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
-        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}}/>
+        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}} onStore={()=>{setAccountOpen(false);setStoreOpen(true)}}/>
     </Modal>
     <Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
       <LeaderboardScreen onClose={()=>setLeaderboardOpen(false)}/>
@@ -250,6 +255,9 @@ export default function App() {
         webView.current?.injectJavaScript('window.SG_CREATE_FRIEND_ROOM && window.SG_CREATE_FRIEND_ROOM('+JSON.stringify(friend.id)+'); true;');
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
+    </Modal>
+    <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
+      <MonetizationScreen user={session.user} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
 }
