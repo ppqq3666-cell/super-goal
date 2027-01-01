@@ -271,7 +271,7 @@ export default function App() {
       }}/>
     </Modal>
     <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
-      <MonetizationScreen user={session.user} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
+      <MonetizationScreen user={session.user} initialOwnedProducts={ownedProducts} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
 }
