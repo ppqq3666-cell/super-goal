@@ -12,6 +12,7 @@ import LeaderboardScreen from './components/LeaderboardScreen';
 import MatchHistoryScreen from './components/MatchHistoryScreen';
 import FriendsScreen from './components/FriendsScreen';
 import ChatScreen from './components/ChatScreen';
+import VoiceCallScreen from './components/VoiceCallScreen';
 import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
 
@@ -53,6 +54,8 @@ export default function App() {
   const [historyOpen,setHistoryOpen]=useState(false);
   const [friendsOpen,setFriendsOpen]=useState(false);
   const [chatOpen,setChatOpen]=useState(false);
+  const [voiceOpen,setVoiceOpen]=useState(false);
+  const [voiceInviteId,setVoiceInviteId]=useState(null);
   const [storeOpen,setStoreOpen]=useState(false);
   const [webLoading,setWebLoading]=useState(true);
 
@@ -101,7 +104,7 @@ export default function App() {
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
         setProfile(null);setCloudSave(null);ownedProductsRef.current=[];setOwnedProducts([]);if(saveTimer.current)clearTimeout(saveTimer.current);
-        setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);
+        setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);setChatOpen(false);setVoiceOpen(false);setVoiceInviteId(null);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
@@ -178,6 +181,7 @@ export default function App() {
   const onMessage=useCallback(async(event)=>{
     let message;
     try{message=JSON.parse(event.nativeEvent.data)}catch(_){return}
+    if(message.type==='voice-match'&&typeof message.invite_id==='string'){setVoiceInviteId(message.invite_id);setVoiceOpen(true);return;}
     if(message.type==='profile-edit'){if(guestMode){Alert.alert('حساب اللاعب','سجّل الدخول للوصول إلى إعدادات الحساب.');return;}setAccountOpen(true);return}
     if(message.type==='store'){if(guestMode){Alert.alert('المتجر','تحتاج إلى تسجيل الدخول حتى تُحفظ مشترياتك.');return;}setStoreOpen(true);return}
     if(message.type==='room-presence'){
@@ -233,13 +237,14 @@ export default function App() {
 
   const onBack=useCallback(()=>{
     if(storeOpen){setStoreOpen(false);return true}
+    if(voiceOpen){setVoiceOpen(false);return true}
     if(chatOpen){setChatOpen(false);return true}
     if(friendsOpen){setFriendsOpen(false);return true}
     if(historyOpen){setHistoryOpen(false);return true}
     if(leaderboardOpen){setLeaderboardOpen(false);return true}
     if(accountOpen){setAccountOpen(false);return true}
     return false;
-  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen,chatOpen]);
+  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen,chatOpen,voiceOpen]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',onBack);
     return()=>sub.remove();
@@ -282,6 +287,9 @@ export default function App() {
         webView.current?.injectJavaScript('window.SG_CREATE_FRIEND_ROOM && window.SG_CREATE_FRIEND_ROOM('+JSON.stringify(friend.id)+'); true;');
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
+    </Modal>}
+    {session&&<Modal visible={voiceOpen} animationType="fade" onRequestClose={()=>setVoiceOpen(false)}>
+      {voiceInviteId&&<VoiceCallScreen inviteId={voiceInviteId} onClose={()=>{setVoiceOpen(false);setVoiceInviteId(null);}}/>}
     </Modal>}
     {session&&<Modal visible={chatOpen} animationType="slide" onRequestClose={()=>setChatOpen(false)}>
       <ChatScreen userId={session.user.id} onClose={()=>setChatOpen(false)}/>
