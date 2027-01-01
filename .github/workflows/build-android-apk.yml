@@ -1,7 +1,16 @@
-name: Build SUPER GOAL Android APK
+name: Build SUPER GOAL Android
 
 on:
   workflow_dispatch:
+    inputs:
+      build_profile:
+        description: "نوع البناء: preview للتجربة أو production لملف AAB الخاص بالمتجر"
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
   push:
     branches:
       - main
@@ -19,8 +28,10 @@ concurrency:
 
 jobs:
   build-android:
-    name: Build latest SUPER GOAL from main
+    name: Build SUPER GOAL Android
     runs-on: ubuntu-latest
+    env:
+      BUILD_PROFILE: ${{ github.event_name == 'workflow_dispatch' && inputs.build_profile || 'preview' }}
     steps:
       - name: Check out main branch
         uses: actions/checkout@v4
@@ -37,8 +48,8 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const html = fs.readFileSync('index.html', 'utf8');
-          const output = '// Generated from the repository root index.html during the Android build. Do not edit manually.\n'
-            + 'export const GAME_HTML = ' + JSON.stringify(html) + ';\n';
+          const output = '// Generated from the repository root index.html during the Android build. Do not edit manually.\\n'
+            + 'export const GAME_HTML = ' + JSON.stringify(html) + ';\\n';
           fs.writeFileSync('mobile/gameHtml.js', output);
           console.log('Bundled latest index.html into mobile/gameHtml.js');
           NODE
@@ -57,6 +68,6 @@ jobs:
         working-directory: mobile
         run: eas init --force --non-interactive
 
-      - name: Build Android APK from main
+      - name: Build Android app
         working-directory: mobile
-        run: eas build --platform android --profile preview --non-interactive --wait
+        run: eas build --platform android --profile "$BUILD_PROFILE" --non-interactive --wait
