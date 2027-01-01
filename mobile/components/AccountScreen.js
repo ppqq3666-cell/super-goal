@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase';
 
 const AVATARS = ['⚽','🦅','🐯','🤖','🥷','👑','🌟','🔥','🐼','🦊','🐉','🚀'];
 
-export default function AccountScreen({ user, profile, onClose, onSaved, onSignOut, onLeaderboard }) {
+export default function AccountScreen({ user, profile, onClose, onSaved, onSignOut, onLeaderboard, onHistory }) {
   const [displayName, setDisplayName] = useState(profile?.display_name || '');
   const [username, setUsername] = useState(profile?.username || '');
   const [avatar, setAvatar] = useState(profile?.avatar_emoji || '⚽');
@@ -58,6 +58,7 @@ export default function AccountScreen({ user, profile, onClose, onSaved, onSignO
         <TouchableOpacity style={[styles.primary,busy&&styles.disabled]} onPress={save} disabled={busy}>
           {busy ? <ActivityIndicator color="#281600" /> : <Text style={styles.primaryText}>حفظ التعديلات</Text>}
         </TouchableOpacity>
+        <TouchableOpacity style={styles.secondary} onPress={onHistory}><Text style={styles.secondaryText}>📜 سجل مبارياتي</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondary} onPress={onLeaderboard}>
           <Text style={styles.secondaryText}>🏆 لوحة المتصدرين العالمية</Text>
         </TouchableOpacity>
