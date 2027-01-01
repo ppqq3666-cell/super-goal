@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator, Alert, AppState, BackHandler, Modal, StatusBar, StyleSheet, Text, View,
+  ActivityIndicator, Alert, AppState, BackHandler, Modal, StatusBar, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { supabase } from './lib/supabase';
