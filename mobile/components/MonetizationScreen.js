@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { useIAP } from 'expo-iap';
+import { useIAP, getAvailablePurchases as fetchAvailablePurchases } from 'expo-iap';
 import mobileAds, { AdsConsent, TestIds, useRewardedAd } from 'react-native-google-mobile-ads';
 import { supabase } from '../lib/supabase';
 
@@ -15,6 +15,10 @@ const STORE_IDS = STORE_ITEMS.map((item) => item.id);
 
 export default function MonetizationScreen({ user, onClose, onInventoryChanged }) {
   const [wallet, setWallet] = useState(0);
+  const [ownedProducts, setOwnedProducts] = useState([]);
+  const [purchaseHistory, setPurchaseHistory] = useState([]);
+  const [dailyClaimed, setDailyClaimed] = useState(false);
+  const [dailyBusy, setDailyBusy] = useState(false);
   const [adRewardsToday, setAdRewardsToday] = useState(0);
   const [activeProducts, setActiveProducts] = useState([]);
   const [entitlements, setEntitlements] = useState([]);
@@ -28,29 +32,35 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   const [adMessage, setAdMessage] = useState('');
   const finishTransactionRef = useRef(null);
   const processingPurchases = useRef(new Set());
-  const restoreRequested = useRef(false);
+  const hasLifetime = entitlements.some((item) => item.product_id === 'ad_free_lifetime' && item.is_active && !item.revoked_at && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()));
 
   const refresh = useCallback(async () => {
     if (!user?.id) return;
-    const [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
+    const [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, progressResult, claimsResult] = await Promise.all([
       supabase.from('player_wallets').select('coins').eq('user_id', user.id).maybeSingle(),
       supabase.from('store_products').select('product_id').eq('is_active', true),
       supabase.from('player_entitlements').select('product_id,is_active,expires_at,revoked_at').eq('user_id', user.id).eq('is_active', true),
       supabase.from('player_inventory').select('product_id').eq('user_id', user.id),
       supabase.from('rewarded_ad_events').select('transaction_id').eq('user_id', user.id).gte('verified_at', new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()),
+      supabase.from('purchase_transactions').select('product_id,purchase_state,verification_status,platform_order_id,purchased_at').eq('user_id', user.id).order('created_at', { ascending: false }).limit(10),
+      supabase.from('wallet_ledger').select('event_id').eq('user_id', user.id).eq('event_type', 'mission_reward').like('event_id', 'daily-login:%').order('created_at', { ascending: false }).limit(7),
       supabase.from('game_seasons').select('season_id,title,starts_at,ends_at').eq('is_active', true).order('starts_at', { ascending: false }).limit(1).maybeSingle(),
       supabase.from('season_rewards').select('id,season_id,track,level,reward_type,coins,product_id').order('level'),
       supabase.from('season_progress').select('xp').eq('user_id', user.id),
       supabase.from('season_claims').select('season_id,track,level').eq('user_id', user.id),
     ]);
-    const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
+    const failed = [walletResult, productResult, entitlementResult, inventoryResult, adEventsResult, purchaseHistoryResult, dailyLedgerResult, seasonResult, rewardResult, progressResult, claimsResult].find((result) => result.error);
     if (failed?.error) throw failed.error;
     setWallet(walletResult.data?.coins || 0);
     setAdRewardsToday((adEventsResult.data || []).length);
     setActiveProducts((productResult.data || []).map((row) => row.product_id));
     setEntitlements(entitlementResult.data || []);
-    const ownedProducts = [...new Set([...(inventoryResult.data || []).map((row) => row.product_id), ...(entitlementResult.data || []).map((row) => row.product_id)])];
-    onInventoryChanged?.(ownedProducts);
+    const owned = [...new Set([...(inventoryResult.data || []).map((row) => row.product_id), ...(entitlementResult.data || []).map((row) => row.product_id)])];
+    setOwnedProducts(owned);
+    onInventoryChanged?.(owned);
+    setPurchaseHistory(purchaseHistoryResult.data || []);
+    const dailyEventId = 'daily-login:' + new Date().toISOString().slice(0, 10);
+    setDailyClaimed((dailyLedgerResult.data || []).some((row) => row.event_id === dailyEventId));
     setSeason(seasonResult.data || null);
     setRewards(rewardResult.data || []);
     setXp((progressResult.data || []).reduce((sum, row) => sum + Number(row.xp || 0), 0));
@@ -80,7 +90,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     return () => { active = false; };
   }, []);
 
-  const processPurchase = useCallback(async (purchase) => {
+  const processPurchase = useCallback(async (purchase, silent = false) => {
     const token = purchase?.purchaseToken;
     const productId = purchase?.productId;
     if (!token || !productId) {
@@ -100,10 +110,10 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
         await finishTransactionRef.current({ purchase, isConsumable: false });
       }
       await refresh();
-      Alert.alert('تم الشراء بنجاح', 'تم التحقق من عملية الشراء وإضافة المنتج إلى حسابك.');
+      if (!silent) Alert.alert('تم الشراء بنجاح', 'تم التحقق من عملية الشراء وإضافة المنتج إلى حسابك.');
       return;
     } catch (error) {
-      Alert.alert('التحقق من الشراء', error.message || 'سنحاول التحقق مجدداً عند فتح المتجر.');
+      if (!silent) Alert.alert('التحقق من الشراء', error.message || 'سنحاول التحقق مجدداً عند فتح المتجر.');
       return;
     } finally {
       processingPurchases.current.delete(purchaseKey);
@@ -114,11 +124,9 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   const {
     connected,
     products: iapProducts,
-    availablePurchases,
     fetchProducts,
     requestPurchase,
     finishTransaction,
-    getAvailablePurchases,
   } = useIAP({
     onPurchaseSuccess: (purchase) => processPurchase(purchase),
     onPurchaseError: (error) => {
@@ -136,16 +144,6 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     });
   }, [connected, fetchProducts]);
 
-  useEffect(() => {
-    if (!restoreRequested.current || !availablePurchases?.length) return;
-    restoreRequested.current = false;
-    (async () => {
-      for (const purchase of availablePurchases) await processPurchase(purchase);
-      await refresh();
-      Alert.alert('استعادة المشتريات', 'اكتمل فحص مشتريات حساب Google Play.');
-    })();
-  }, [availablePurchases, processPurchase, refresh]);
-
   const { status: adStatus, show: showRewardedAd, load: loadRewardedAd, retry: retryRewardedAd, earnedReward } = useRewardedAd({
     adUnitId: process.env.EXPO_PUBLIC_ADMOB_REWARDED_UNIT_ID || TestIds.REWARDED,
     autoLoad: false,
@@ -158,8 +156,8 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   });
 
   useEffect(() => {
-    if (adsReady) loadRewardedAd();
-  }, [adsReady, loadRewardedAd]);
+    if (adsReady && !hasLifetime) loadRewardedAd();
+  }, [adsReady, hasLifetime, loadRewardedAd]);
 
   useEffect(() => {
     if (!earnedReward) return;
@@ -175,6 +173,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   }, [earnedReward, refresh]);
 
   const buy = async (productId) => {
+    if (ownedProducts.includes(productId)) return Alert.alert('المنتج مملوك', 'هذا المنتج موجود بالفعل في حسابك.');
     if (!activeProducts.includes(productId)) {
       Alert.alert('المنتج غير مفعّل بعد', 'يجب أولاً إنشاء هذا المنتج وتفعيله في Google Play Console. لن يتم خصم أي مبلغ.');
       return;
@@ -195,21 +194,32 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
 
   const restore = async () => {
     if (!connected) return Alert.alert('استعادة المشتريات', 'اتصل بمتجر Google Play أولاً.');
-    restoreRequested.current = true;
     setAdMessage('جارٍ فحص مشتريات Google Play...');
     try {
-      await getAvailablePurchases();
-      setTimeout(async () => {
-        if (!restoreRequested.current) return;
-        restoreRequested.current = false;
-        await refresh();
-        setAdMessage('');
-        Alert.alert('استعادة المشتريات', 'انتهى الفحص. تم تحديث المزايا المرتبطة بحسابك.');
-      }, 2500);
+      const purchases = await fetchAvailablePurchases();
+      for (const purchase of purchases || []) await processPurchase(purchase, true);
+      await refresh();
+      setAdMessage('');
+      Alert.alert('استعادة المشتريات', purchases?.length ? 'تم فحص مشترياتك وتحديث المزايا المرتبطة بحسابك.' : 'لم يعثر Google Play على مشتريات قابلة للاستعادة لهذا الحساب.');
     } catch (error) {
-      restoreRequested.current = false;
       setAdMessage('');
       Alert.alert('استعادة المشتريات', error.message || 'تعذرت الاستعادة.');
+    }
+  };
+
+  const claimDailyReward = async () => {
+    if (dailyClaimed || dailyBusy) return;
+    setDailyBusy(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('claim-daily-reward');
+      if (error || !data?.ok) throw new Error(data?.error || error?.message || 'تعذر استلام المكافأة اليومية.');
+      await refresh();
+      Alert.alert(data.claimed ? 'مكافأة يومية' : 'تم استلام مكافأتك مسبقاً',
+        data.claimed ? 'أضيفت 25 عملة إلى رصيدك. ارجع غداً لمكافأة جديدة.' : 'يمكنك استلام المكافأة مرة واحدة يومياً.');
+    } catch (error) {
+      Alert.alert('المكافأة اليومية', error.message || 'حاول مرة أخرى لاحقاً.');
+    } finally {
+      setDailyBusy(false);
     }
   };
 
@@ -230,7 +240,6 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
     }
   };
 
-  const hasLifetime = entitlements.some((item) => item.product_id === 'ad_free_lifetime' && item.is_active && !item.revoked_at);
   const hasPremium = entitlements.some((item) => item.product_id === 'season_pass_s01' && item.is_active && !item.revoked_at);
   const claimedKey = (track, level) => claims.some((item) => item.season_id === season?.season_id && item.track === track && item.level === level);
   const productPrice = (id) => {
@@ -252,7 +261,8 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
         <Text style={styles.note}>كل المنتجات تجميلية ولا تمنح أي أفضلية في المباريات.</Text>
         {STORE_ITEMS.map((item) => {
           const price = productPrice(item.id);
-          const enabled = activeProducts.includes(item.id) && Boolean(price);
+          const owned = ownedProducts.includes(item.id);
+          const enabled = activeProducts.includes(item.id) && Boolean(price) && !owned;
           return (
             <View key={item.id} style={styles.product}>
               <View style={styles.productInfo}>
@@ -262,11 +272,21 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
               </View>
               <TouchableOpacity style={[styles.buyButton, (!enabled || busyProduct === item.id) && styles.disabled]}
                 disabled={!enabled || Boolean(busyProduct)} onPress={() => buy(item.id)}>
-                <Text style={styles.buyText}>{busyProduct === item.id ? '...' : enabled ? 'شراء' : 'غير متاح'}</Text>
+                <Text style={styles.buyText}>{busyProduct === item.id ? '...' : owned ? 'مملوك ✓' : enabled ? 'شراء' : 'غير متاح'}</Text>
               </TouchableOpacity>
             </View>
           );
         })}
+
+        <View style={styles.dailyCard}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.productTitle}>🎁 مكافأة الدخول اليومية</Text>
+            <Text style={styles.productDescription}>25 عملة مجانية كل يوم، دون إعلان أو شراء.</Text>
+          </View>
+          <TouchableOpacity disabled={dailyClaimed || dailyBusy} style={[styles.claimButton, (dailyClaimed || dailyBusy) && styles.disabled]} onPress={claimDailyReward}>
+            <Text style={styles.buyText}>{dailyBusy ? '...' : dailyClaimed ? 'تم الاستلام ✓' : 'استلام'}</Text>
+          </TouchableOpacity>
+        </View>
 
         <Text style={styles.section}>الإعلانات الاختيارية</Text>
         {hasLifetime ? (
@@ -323,6 +343,17 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
           </>
         ) : <Text style={styles.note}>لا يوجد موسم نشط حالياً.</Text>}
 
+        <Text style={styles.section}>سجل مشترياتك</Text>
+        {purchaseHistory.length ? purchaseHistory.map((item, index) => (
+          <View key={item.platform_order_id || item.product_id + ':' + index} style={styles.historyRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.productTitle}>{STORE_ITEMS.find((product) => product.id === item.product_id)?.title || item.product_id}</Text>
+              <Text style={styles.productDescription}>{item.purchased_at ? new Date(item.purchased_at).toLocaleDateString() : 'تاريخ الشراء غير متاح'}</Text>
+            </View>
+            <Text style={styles.historyStatus}>{item.purchase_state === 'revoked' || item.purchase_state === 'refunded' ? 'مسترد' : item.verification_status === 'verified' ? 'متحقق ✓' : 'قيد المراجعة'}</Text>
+          </View>
+        )) : <Text style={styles.note}>ستظهر مشترياتك المؤكدة هنا.</Text>}
+
         <TouchableOpacity style={styles.secondary} onPress={restore}><Text style={styles.secondaryText}>استعادة مشترياتي من Google Play</Text></TouchableOpacity>
         <TouchableOpacity style={styles.secondary} onPress={() => refresh().catch((error) => Alert.alert('تحديث', error.message))}><Text style={styles.secondaryText}>تحديث الرصيد والمكافآت</Text></TouchableOpacity>
         <TouchableOpacity style={styles.close} onPress={onClose}><Text style={styles.closeText}>العودة إلى اللعبة</Text></TouchableOpacity>
@@ -351,6 +382,9 @@ const styles = StyleSheet.create({
   buyText: { color: '#2c1b00', fontWeight: '900', fontSize: 12 },
   disabled: { opacity: 0.45 },
   adCard: { backgroundColor: '#13275c', borderRadius: 14, padding: 14, gap: 9 },
+  dailyCard: { backgroundColor: '#173d58', borderRadius: 14, padding: 14, marginTop: 12, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  historyRow: { flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderBottomWidth: 1, borderBottomColor: '#293b70', gap: 12 },
+  historyStatus: { color: '#7ee2a5', fontWeight: '800', fontSize: 11 },
   adButton: { backgroundColor: '#2cba6b', borderRadius: 10, padding: 13, alignItems: 'center' },
   link: { color: '#ffd23a', textAlign: 'center', fontWeight: '800', padding: 8 },
   success: { color: '#69e59a', textAlign: 'right', fontWeight: '800', padding: 12, backgroundColor: '#102e36', borderRadius: 12 },
