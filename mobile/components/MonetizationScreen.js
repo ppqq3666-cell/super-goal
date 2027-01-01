@@ -11,6 +11,14 @@ const STORE_ITEMS = [
   { id: 'season_pass_s01', title: 'بطاقة الموسم المميز', description: 'تفتح مسار مكافآت الموسم الأول المميز. السعر الأساسي المستهدف 1 دولار أمريكي، والسعر النهائي يظهر بعملة بلدك من Google Play.', kind: 'season_pass' },
   { id: 'ad_free_lifetime', title: 'داعم SUPER GOAL مدى الحياة', description: 'شارة داعم وزي حصري وتعطيل عروض الإعلانات.', kind: 'ad_free_lifetime' },
 ];
+const SEASON_REWARD_NAMES = {
+  season_char_falcon_s01: 'شاهين — شخصية أسطورية',
+  season_char_titan_s01: 'تيتان — شخصية العملاق',
+  season_skill_dash_s01: 'اندفاع البرق — مهارة',
+  season_skill_quake_s01: 'زلزال الملعب — مهارة',
+  season_ball_neon_s01: 'كرة النيون السماوية',
+  season_field_desert_s01: 'ملعب الغروب الصحراوي',
+};
 const STORE_IDS = STORE_ITEMS.map((item) => item.id);
 
 export default function MonetizationScreen({ user, onClose, onInventoryChanged, initialOwnedProducts = [] }) {
@@ -332,7 +340,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged, 
                   const isClaimed = claimedKey(track, reward.level);
                   const reached = xp >= reward.level * 100;
                   const canClaim = reached && !isClaimed && (track === 'free' || hasPremium);
-                  const rewardLabel = reward.reward_type === 'coins' ? reward.coins + ' عملة' : STORE_ITEMS.find((item) => item.id === reward.product_id)?.title || reward.product_id;
+                  const rewardLabel = reward.reward_type === 'coins' ? reward.coins + ' عملة' : STORE_ITEMS.find((item) => item.id === reward.product_id)?.title || SEASON_REWARD_NAMES[reward.product_id] || reward.product_id;
                   return (
                     <View key={reward.id} style={styles.rewardRow}>
                       <View style={{ flex: 1 }}>
