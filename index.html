@@ -199,10 +199,13 @@ const CHARS=[
  {id:'luna',n:'لونا',ic:'🌙',p:1450,skin:[.94,.7,.62],hair:[.25,.12,.45],style:'pony',spd:7,jmp:10,pow:6,d:'قفزة قمرية عالية'},
  {id:'titan',n:'تيتان',ic:'🦾',p:2200,skin:[.52,.62,.72],hair:[.12,.16,.2],style:'robot',spd:5,jmp:6,pow:10,d:'قوة دفاعية هائلة'}];
 const KITS=[
+ {id:'legendary',n:'الزي الأسطوري',p:999999,a:[1,.72,.08],b:[.12,.06,.22],productId:'skin_legend_01',d:'زي تجميلي حصري.'},
+ {id:'celebration',n:'زي الاحتفال',p:999999,a:[.88,.24,.72],b:[1,.9,.35],productId:'celebration_01',d:'زي تجميلي حصري.'},
  {id:'red',n:'الأحمر',p:0,a:[.9,.13,.18],b:[1,1,1]},{id:'blue',n:'الأزرق',p:0,a:[.1,.35,.95],b:[1,.9,.2]},
  {id:'green',n:'الأخضر',p:150,a:[.05,.62,.28],b:[1,1,1]},{id:'night',n:'الأسود الملكي',p:250,a:[.09,.09,.14],b:[1,.76,.1]},
  {id:'violet',n:'البنفسجي',p:250,a:[.5,.2,.85],b:[.3,1,.85]},{id:'gold',n:'الذهبي',p:700,a:[1,.72,.08],b:[.1,.1,.1]}];
 const BALLS=[
+ {id:'goal_effect',n:'كرة الشفق',ic:'✨',p:999999,a:[.55,.9,1],b:[.42,.12,.9],g:.8,productId:'goal_effect_01'},
  {id:'classic',n:'الكلاسيكية',ic:'⚽',p:0,a:[1,1,1],b:[.08,.08,.1],g:0},{id:'orange',n:'البرتقالية',ic:'🟠',p:120,a:[1,.55,.05],b:[.1,.1,.1],g:0},
  {id:'neon',n:'النيون',ic:'🟢',p:300,a:[.35,1,.35],b:[.5,0,.8],g:.5},{id:'gold',n:'الذهبية',ic:'🏅',p:900,a:[1,.82,.2],b:[.6,.32,0],g:.25}];
 const FIELDS=[
@@ -222,13 +225,13 @@ const POWERS=[
 const UPS=[{id:'spd',n:'السرعة',ic:'👟'},{id:'jmp',n:'القفز',ic:'🦘'},{id:'pow',n:'القوة',ic:'💪'},{id:'eng',n:'شحن الطاقة',ic:'🔋'}];
 /* ---------- الحفظ ---------- */
 const KEY='supergoal_v1';
-let save={profile:{name:'',avatar:'⚽',complete:false},coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},up:{spd:0,jmp:0,pow:0,eng:0},daily:'',missions:{date:'',goals:0,matches:0,kicks:0,claimed:[]},diff:1,keeper:false,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
-function load(d){if(d&&typeof d==='object')Object.assign(save,d,{profile:Object.assign(save.profile,d.profile||{}),up:Object.assign(save.up,d.up||{}),own:d.own||{}})}
+let save={profile:{name:'',avatar:'⚽',complete:false},coins:150,xp:0,level:1,char:'saqr',kit:'red',ball:'classic',field:'day',power:'fire',own:{},ownedProducts:[],up:{spd:0,jmp:0,pow:0,eng:0},daily:'',missions:{date:'',goals:0,matches:0,kicks:0,claimed:[]},diff:1,keeper:false,time:90,sound:true,talk:true,wins:0,cups:0,career:{matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]}};
+function load(d){if(d&&typeof d==='object')Object.assign(save,d,{profile:Object.assign(save.profile,d.profile||{}),up:Object.assign(save.up,d.up||{}),own:d.own||{},ownedProducts:Array.isArray(d.ownedProducts)?d.ownedProducts:[]})}
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){} save.keeper=false;persist();
 save.career=Object.assign({matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]},save.career||{});
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 const find=(a,id)=>a.find(x=>x.id===id)||a[0];
-const owns=(t,it)=>it.p===0||!!save.own[t+':'+it.id];
+const owns=(t,it)=>it.productId?!!save.ownedProducts?.includes(it.productId):(it.p===0||!!save.own[t+':'+it.id]);
 /* ---------- الصوت ---------- */
 let ac=null,noiseBuf=null;
 function audio(){if(!save.sound)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noiseBuf=ac.createBuffer(1,ac.sampleRate*1.6,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
@@ -619,10 +622,10 @@ function shopRender(){refresh();$('tabs').innerHTML=TABS.map(t=>`<button data-ta
  const list=TABS.find(t=>t[0]===tab)[2];
  $('items').innerHTML=list.map(it=>{
   if(tab==='up'){const l=save.up[it.id],cost=(l+1)*150;return`<div class="card"><i>${it.ic}</i><b>${it.n}</b><small dir="ltr">${'●'.repeat(l)}${'○'.repeat(5-l)}</small><button class="green" data-up="${it.id}" ${l>=5||save.coins<cost?'disabled':''}>${l>=5?'الأقصى':'🪙 '+cost}</button></div>`}
-  const own=owns(tab,it),sel=save[tab]===it.id;
+  const own=owns(tab,it),sel=save[tab]===it.id,paid=!!it.productId;
   const icon=tab==='char'?`<img alt="" src="${portrait(it)}">`:tab==='kit'?`<div class="sw" style="background:linear-gradient(135deg,${rgb(it.a)} 60%,${rgb(it.b)} 60%)"></div>`:`<i>${it.ic}</i>`;
   const desc=tab==='char'?`${it.d}<br>سرعة ${it.spd} · قفز ${it.jmp} · قوة ${it.pow}`:it.d||'';
-  return`<div class="card ${sel?'sel':''}">${icon}<b>${it.n}</b>${desc?`<small>${desc}</small>`:''}<button class="${own?'':'gold'}" data-item="${it.id}" ${sel||(!own&&save.coins<it.p)?'disabled':''}>${sel?'✓ مختار':own?'اختيار':'🪙 '+it.p}</button></div>`}).join('')}
+  return`<div class="card ${sel?'sel':''}">${icon}<b>${it.n}</b>${desc?`<small>${desc}</small>`:''}<button class="${own?'':'gold'}" data-item="${it.id}" ${sel||(!own&&(paid||save.coins<it.p))?'disabled':''}>${sel?'✓ مختار':own?'اختيار':paid?'من المتجر':'🪙 '+it.p}</button></div>`}).join('')}
 function showBots(){modal(`<h2>🤖 تحدي الروبوتات</h2><div>اختر خصمك الذكي. كل روبوت يمتلك مستوى تكتيك مختلفاً.</div><div class="room-card"><span class="room-avatar">🤖</span><span style="flex:1;text-align:right"><b>روبو-7 · المبتدئ</b><small style="display:block;color:#b9c2ff">تدريب مناسب للمبتدئين</small></span><button class="green" data-act="botEasy">العب</button></div><div class="room-card"><span class="room-avatar">👽</span><span style="flex:1;text-align:right"><b>زرقان · المحترف</b><small style="display:block;color:#b9c2ff">قراءة أفضل لمسار الكرة</small></span><button class="green" data-act="botMedium">العب</button></div><div class="room-card"><span class="room-avatar">🦾</span><span style="flex:1;text-align:right"><b>تيتان · الأسطورة</b><small style="display:block;color:#b9c2ff">ضغط وهجوم سريع وتوقيت أدق</small></span><button class="gold" data-act="botHard">تحدّاه</button></div><button data-act="close">رجوع</button>`)}
 function act(a){audio();unlockVoice();SFX.click();if(a==='home'||a==='pause')hush();
  if(a==='bots')showBots();else if(a==='leaderboard'){if(window.ReactNativeWebView)window.ReactNativeWebView.postMessage(JSON.stringify({type:'leaderboard'}));else modal('<h2>لوحة المتصدرين</h2><div>سجّل الدخول من تطبيق SUPER GOAL لعرض الترتيب العالمي.</div><button data-act="close">إغلاق</button>')}
@@ -647,7 +650,7 @@ stage.addEventListener('click',e=>{const t=e.target.closest('button');if(!t||t.d
  else if(t.id==='talkBtn'){save.talk=!save.talk;if(!save.talk)hush();persist();refresh();SFX.click()}
  else if(d.tab){tab=d.tab;shopRender();SFX.click()}
  else if(d.up){const l=save.up[d.up],cost=(l+1)*150;if(l<5&&save.coins>=cost){save.coins-=cost;save.up[d.up]++;persist();SFX.coin();shopRender()}}
- else if(d.item){const it=find(TABS.find(x=>x[0]===tab)[2],d.item);if(!owns(tab,it)){if(save.coins<it.p)return;save.coins-=it.p;save.own[tab+':'+it.id]=1;SFX.coin()}else SFX.click();save[tab]=it.id;persist();shopRender()}});
+ else if(d.item){const it=find(TABS.find(x=>x[0]===tab)[2],d.item);if(it.productId&&!owns(tab,it))return;if(!owns(tab,it)){if(save.coins<it.p)return;save.coins-=it.p;save.own[tab+':'+it.id]=1;SFX.coin()}else SFX.click();save[tab]=it.id;persist();shopRender()}});
 /* أزرار اللمس (تدعم عدة أصابع والانزلاق بين الزرين) */
 const touches=new Map();
 function syncTouch(){const held=new Set(touches.values());document.querySelectorAll('.k').forEach(el=>{const on=held.has(el);if(on!==el.classList.contains('down')){el.classList.toggle('down',on);keys[0][el.dataset.k]=on}})}
@@ -901,6 +904,7 @@ V4.getCareer=()=>JSON.parse(JSON.stringify(career()));V4.leagueName=leagueName;V
 
 window.SG={net,get G(){return G},get save(){return save},setBot:v=>bot=v,step,STEP,start:startMatch};
 window.SG_SYNC_PROFILE=function(p){if(!p)return;save.profile={name:String(p.display_name||'لاعب').slice(0,24),avatar:String(p.avatar_emoji||'⚽'),complete:true};persist();if($('welcome'))$('welcome').classList.remove('on');refresh();if(net.room)profile()};
+window.SG_SYNC_OWNED_PRODUCTS=function(products){save.ownedProducts=Array.isArray(products)?products:[];persist();if(screen==='shop')shopRender()};
 const __sgOriginalEndMatch=endMatch;endMatch=function(){const match=G;__sgOriginalEndMatch();if(match&&!match._nativeMatchSent&&match.mode!=='two'&&match.state==='end'&&window.ReactNativeWebView){match._nativeMatchSent=true;const id=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});window.ReactNativeWebView.postMessage(JSON.stringify({type:'match-result',idempotency_key:id,mode:match.mode==='cup'?'cup':match.mode==='online'?'online':'bot',player_score:match.score[match.me],opponent_score:match.score[1-match.me]}))}};
 const PLAYER_AVATARS=['⚽','🦅','🐯','🤖','🥷','👑','🌟','🔥','🐼','🦊','🐉','🚀'];let chosenAvatar=save.profile.avatar||'⚽';
 function openProfile(edit=false){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'profile-edit'}));return;}chosenAvatar=save.profile.avatar||'⚽';$('welcomeTitle').textContent=edit?'تعديل ملف اللاعب':'أهلاً بك في الملعب!';$('welcomeHint').textContent=edit?'حدّث اسمك وصورتك الشخصية.':'أنشئ ملف لاعب محلياً واختر صورتك قبل البداية.';$('playerNameInput').value=save.profile.name||'';$('saveProfileBtn').textContent=edit?'💾 حفظ الملف':'🚀 دخول اللعبة';$('avatarGrid').innerHTML=PLAYER_AVATARS.map(a=>'<button type="button" class="avatar-choice '+(a===chosenAvatar?'sel':'')+'" data-avatar="'+a+'">'+a+'</button>').join('');$('welcome').classList.add('on');setTimeout(()=>$('playerNameInput').focus(),80)}
