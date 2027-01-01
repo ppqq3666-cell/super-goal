@@ -9,9 +9,10 @@ import AccountScreen from './components/AccountScreen';
 import LeaderboardScreen from './components/LeaderboardScreen';
 import MatchHistoryScreen from './components/MatchHistoryScreen';
 import FriendsScreen from './components/FriendsScreen';
+import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
 
-function makeGameHtml(profile, cloudSave) {
+function makeGameHtml(profile, cloudSave, ownedProducts) {
   const bootstrap = [
     "try {",
     "const key = 'supergoal_v1';",
@@ -22,6 +23,7 @@ function makeGameHtml(profile, cloudSave) {
     "const cloud = " + JSON.stringify(cloudSave || null) + ";",
     "if (cloud && typeof cloud === 'object') Object.assign(current, cloud);",
     "current.profile = { name: " + JSON.stringify(profile.display_name || 'لاعب') + ", avatar: " + JSON.stringify(profile.avatar_emoji || '⚽') + ", complete: true };",
+    "current.ownedProducts = " + JSON.stringify(ownedProducts || []) + ";",
     "localStorage.setItem(key, JSON.stringify(current));",
     "} catch (_) {}",
     "window.__SG_AUTH_USER_ID = " + JSON.stringify(profile.id) + ";",
@@ -34,6 +36,8 @@ export default function App() {
   const [session,setSession]=useState(null);
   const [profile,setProfile]=useState(null);
   const [cloudSave,setCloudSave]=useState(null);
+  const [ownedProducts,setOwnedProducts]=useState([]);
+  const ownedProductsRef=useRef([]);
   const roomSession=useRef('');
   const roomChannel=useRef(null);
   const roomReady=useRef(false);
@@ -45,6 +49,7 @@ export default function App() {
   const [leaderboardOpen,setLeaderboardOpen]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [friendsOpen,setFriendsOpen]=useState(false);
+  const [storeOpen,setStoreOpen]=useState(false);
   const [webLoading,setWebLoading]=useState(true);
 
   const loadProfile=useCallback(async(user)=>{
@@ -64,6 +69,15 @@ export default function App() {
     const saved=await supabase.from('player_saves').select('save_data').eq('user_id',user.id).maybeSingle();
     if(saved.error)throw saved.error;
     setCloudSave(saved.data?.save_data||null);
+    const [inventory,entitlements]=await Promise.all([
+      supabase.from('player_inventory').select('product_id').eq('user_id',user.id),
+      supabase.from('player_entitlements').select('product_id').eq('user_id',user.id).eq('is_active',true),
+    ]);
+    if(inventory.error)throw inventory.error;
+    if(entitlements.error)throw entitlements.error;
+    const owned=[...new Set([...(inventory.data||[]).map(x=>x.product_id),...(entitlements.data||[]).map(x=>x.product_id)])].sort();
+    ownedProductsRef.current=owned;
+    setOwnedProducts(owned);
     setProfile(data);
   },[]);
 
@@ -82,7 +96,8 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);
+        setProfile(null);setCloudSave(null);ownedProductsRef.current=[];setOwnedProducts([]);if(saveTimer.current)clearTimeout(saveTimer.current);
+        setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);
       }
     });
     const appState=AppState.addEventListener('change',(state)=>{
@@ -92,7 +107,7 @@ export default function App() {
     return()=>{alive=false;subscription.unsubscribe();appState.remove()};
   },[loadProfile]);
 
-  const html=useMemo(()=>profile?makeGameHtml(profile,cloudSave):'', [profile?.id,cloudSave]);
+  const html=useMemo(()=>profile?makeGameHtml(profile,cloudSave,ownedProducts):'', [profile?.id,cloudSave,ownedProducts]);
 
   useEffect(()=>{
     if(!session?.user?.id||!profile?.id)return;
@@ -160,6 +175,7 @@ export default function App() {
     let message;
     try{message=JSON.parse(event.nativeEvent.data)}catch(_){return}
     if(message.type==='profile-edit'){setAccountOpen(true);return}
+    if(message.type==='store'){setStoreOpen(true);return}
     if(message.type==='room-presence'){
       const patch=message.presence||{};
       const id=roomSession.current;
@@ -202,13 +218,23 @@ export default function App() {
     if(error)Alert.alert('تسجيل الخروج',error.message);
   };
 
+  const syncOwnedProducts=useCallback((products)=>{
+    const normalized=[...new Set(products||[])].sort();
+    const previous=ownedProductsRef.current;
+    if(previous.length===normalized.length&&previous.every((item,index)=>item===normalized[index]))return;
+    ownedProductsRef.current=normalized;
+    setOwnedProducts(normalized);
+    webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(normalized)+'); true;');
+  },[]);
+
   const onBack=useCallback(()=>{
+    if(storeOpen){setStoreOpen(false);return true}
     if(friendsOpen){setFriendsOpen(false);return true}
     if(historyOpen){setHistoryOpen(false);return true}
     if(leaderboardOpen){setLeaderboardOpen(false);return true}
     if(accountOpen){setAccountOpen(false);return true}
     return false;
-  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen]);
+  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',onBack);
     return()=>sub.remove();
@@ -229,13 +255,13 @@ export default function App() {
         setWebLoading(false);
         const payload=JSON.stringify({display_name:profile.display_name,avatar_emoji:profile.avatar_emoji});
         const peers=JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})));
-        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); true;');
+        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(ownedProducts)+'); true;');
       }}
     />
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
     <Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
-        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}}/>
+        onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}} onStore={()=>{setAccountOpen(false);setStoreOpen(true)}}/>
     </Modal>
     <Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
       <LeaderboardScreen onClose={()=>setLeaderboardOpen(false)}/>
@@ -250,6 +276,9 @@ export default function App() {
         webView.current?.injectJavaScript('window.SG_CREATE_FRIEND_ROOM && window.SG_CREATE_FRIEND_ROOM('+JSON.stringify(friend.id)+'); true;');
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
+    </Modal>
+    <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
+      <MonetizationScreen user={session.user} initialOwnedProducts={ownedProducts} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
 }
