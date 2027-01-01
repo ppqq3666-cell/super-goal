@@ -19,7 +19,12 @@
     "expo-secure-store": "~58.0.4",
     "expo-dev-client": "~58.0.23",
     "expo-iap": "6.8.6",
-    "react-native-google-mobile-ads": "17.6.1"
+    "react-native-google-mobile-ads": "17.6.1",
+    "@livekit/react-native": "^2.9.6",
+    "@livekit/react-native-expo-plugin": "^1.2.0",
+    "@livekit/react-native-webrtc": "^137.0.0",
+    "@config-plugins/react-native-webrtc": "^12.0.0",
+    "livekit-client": "^2.15.6"
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
