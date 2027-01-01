@@ -194,10 +194,10 @@ const CHARS=[
  {id:'ninja',n:'ظل',ic:'🥷',p:900,skin:[.9,.65,.47],hair:[.13,.14,.22],style:'ninja',spd:9,jmp:7,pow:4,d:'خاطف كالبرق'},
  {id:'alien',n:'زرقان',ic:'👽',p:1100,skin:[.45,.86,.4],hair:[1,.35,.75],style:'alien',spd:6,jmp:9,pow:6,d:'قفزات فضائية'},
  {id:'sultan',n:'السلطان',ic:'👑',p:2000,skin:[.85,.58,.4],hair:[.13,.08,.06],style:'king',spd:7,jmp:7,pow:9,d:'أسطورة الملعب'},
- {id:'falcon',n:'شاهين',ic:'🦅',p:1350,skin:[.72,.48,.32],hair:[.08,.1,.14],style:'ninja',spd:10,jmp:8,pow:5,d:'سرعة انقضاض فائقة'},
+ {id:'falcon',n:'شاهين',ic:'🦅',p:1350,productId:'season_char_falcon_s01',skin:[.72,.48,.32],hair:[.08,.1,.14],style:'ninja',spd:10,jmp:8,pow:5,d:'سرعة انقضاض فائقة'},
  {id:'volta',n:'فولت',ic:'⚡',p:1600,skin:[.92,.72,.48],hair:[.1,.35,.9],style:'mohawk',spd:8,jmp:7,pow:9,d:'قوة تسديد كهربائية'},
  {id:'luna',n:'لونا',ic:'🌙',p:1450,skin:[.94,.7,.62],hair:[.25,.12,.45],style:'pony',spd:7,jmp:10,pow:6,d:'قفزة قمرية عالية'},
- {id:'titan',n:'تيتان',ic:'🦾',p:2200,skin:[.52,.62,.72],hair:[.12,.16,.2],style:'robot',spd:5,jmp:6,pow:10,d:'قوة دفاعية هائلة'}];
+ {id:'titan',n:'تيتان',ic:'🦾',p:2200,productId:'season_char_titan_s01',skin:[.52,.62,.72],hair:[.12,.16,.2],style:'robot',spd:5,jmp:6,pow:10,d:'قوة دفاعية هائلة'}];
 const KITS=[
  {id:'legendary',n:'الزي الأسطوري',p:999999,a:[1,.72,.08],b:[.12,.06,.22],productId:'skin_legend_01',d:'زي تجميلي حصري.'},
  {id:'celebration',n:'زي الاحتفال',p:999999,a:[.88,.24,.72],b:[1,.9,.35],productId:'celebration_01',d:'زي تجميلي حصري.'},
@@ -208,19 +208,19 @@ const KITS=[
 const BALLS=[
  {id:'goal_effect',n:'كرة الشفق',ic:'✨',p:999999,a:[.55,.9,1],b:[.42,.12,.9],g:.8,productId:'goal_effect_01'},
  {id:'classic',n:'الكلاسيكية',ic:'⚽',p:0,a:[1,1,1],b:[.08,.08,.1],g:0},{id:'orange',n:'البرتقالية',ic:'🟠',p:120,a:[1,.55,.05],b:[.1,.1,.1],g:0},
- {id:'neon',n:'النيون',ic:'🟢',p:300,a:[.35,1,.35],b:[.5,0,.8],g:.5},{id:'gold',n:'الذهبية',ic:'🏅',p:900,a:[1,.82,.2],b:[.6,.32,0],g:.25}];
+ {id:'neon',n:'النيون',ic:'🟢',p:300,productId:'season_ball_neon_s01',a:[.35,1,.35],b:[.5,0,.8],g:.5},{id:'gold',n:'الذهبية',ic:'🏅',p:900,a:[1,.82,.2],b:[.6,.32,0],g:.25}];
 const FIELDS=[
  {id:'day',n:'ملعب النهار',ic:'☀️',p:0,sky:'linear-gradient(#3aa9ff,#c8ecff 70%)',g1:[.26,.7,.24],g2:[.21,.61,.2],st:[.45,.5,.68],grav:1,d:'العشب الأخضر'},
  {id:'night',n:'ملعب الليل',ic:'🌙',p:0,sky:'linear-gradient(#030620,#27306e 70%)',g1:[.12,.5,.25],g2:[.09,.43,.21],st:[.2,.22,.42],grav:1,d:'أضواء كاشفة'},
- {id:'desert',n:'ملعب الصحراء',ic:'🏜️',p:300,sky:'linear-gradient(#ff7a45,#ffd58a 70%)',g1:[.86,.67,.36],g2:[.8,.6,.3],st:[.68,.42,.25],grav:1,d:'رمال وغروب'},
+ {id:'desert',n:'ملعب الصحراء',ic:'🏜️',p:300,productId:'season_field_desert_s01',sky:'linear-gradient(#ff7a45,#ffd58a 70%)',g1:[.86,.67,.36],g2:[.8,.6,.3],st:[.68,.42,.25],grav:1,d:'رمال وغروب'},
  {id:'snow',n:'ملعب الثلج',ic:'❄️',p:500,sky:'linear-gradient(#6f8fc4,#e6f0ff 70%)',g1:[.93,.96,1],g2:[.82,.89,.98],st:[.4,.52,.72],grav:1,slip:1,d:'أرض زلقة!'},
  {id:'space',n:'ملعب الفضاء',ic:'🚀',p:900,sky:'radial-gradient(circle at 70% 25%,#56277f,#0a0524 55%,#000)',g1:[.4,.36,.55],g2:[.33,.3,.48],st:[.18,.14,.35],grav:.62,d:'جاذبية منخفضة'}];
 const POWERS=[
  {id:'fire',n:'كرة النار',ic:'☄️',p:0,d:'تسديدتك التالية صاروخ يطرح الخصم'},{id:'ice',n:'التجميد',ic:'🧊',p:0,d:'تجمّد الخصم ثانيتين ونصف'},
  {id:'giant',n:'الرأس العملاق',ic:'🗿',p:300,d:'رأس ضخم لست ثوانٍ'},{id:'wall',n:'الدرع',ic:'🛡️',p:450,d:'جدار يغلق مرماك'},
  {id:'turbo',n:'التيربو',ic:'💨',p:350,d:'سرعة وقفز خارقان'},{id:'magnet',n:'المغناطيس',ic:'🧲',p:600,d:'الكرة تنجذب إليك'},
- {id:'dash',n:'اندفاع البرق',ic:'⚡',p:750,d:'اندفاع سريع للأمام مع صدمة هوائية'},
- {id:'quake',n:'زلزال الملعب',ic:'🌋',p:950,d:'موجة أرضية تربك الخصم وتدفع الكرة'},
+ {id:'dash',n:'اندفاع البرق',ic:'⚡',p:750,productId:'season_skill_dash_s01',d:'اندفاع سريع للأمام مع صدمة هوائية'},
+ {id:'quake',n:'زلزال الملعب',ic:'🌋',p:950,productId:'season_skill_quake_s01',d:'موجة أرضية تربك الخصم وتدفع الكرة'},
  {id:'curve',n:'التسديدة المنحنية',ic:'🌀',p:850,d:'التسديدة التالية تنحني بقوة نحو المرمى'},
  {id:'blink',n:'انتقال خاطف',ic:'🌀',p:1100,d:'انتقال تكتيكي سريع قرب الكرة'}];
 const UPS=[{id:'spd',n:'السرعة',ic:'👟'},{id:'jmp',n:'القفز',ic:'🦘'},{id:'pow',n:'القوة',ic:'💪'},{id:'eng',n:'شحن الطاقة',ic:'🔋'}];
@@ -232,7 +232,7 @@ try{load(JSON.parse(localStorage.getItem(KEY)))}catch(e){} save.keeper=false;per
 save.career=Object.assign({matches:0,wins:0,losses:0,draws:0,goals:0,kicks:0,playSeconds:0,cleanSheets:0,streak:0,bestStreak:0,rating:1000,achievements:[]},save.career||{});
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
 const find=(a,id)=>a.find(x=>x.id===id)||a[0];
-const owns=(t,it)=>it.productId?!!save.ownedProducts?.includes(it.productId):(it.p===0||!!save.own[t+':'+it.id]);
+const owns=(t,it)=>it.productId?(!!save.ownedProducts?.includes(it.productId)||!!save.own[t+':'+it.id]):(it.p===0||!!save.own[t+':'+it.id]);
 /* ---------- الصوت ---------- */
 let ac=null,noiseBuf=null;
 function audio(){if(!save.sound)return null;try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();noiseBuf=ac.createBuffer(1,ac.sampleRate*1.6,ac.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(ac.state==='suspended')ac.resume()}catch(e){ac=null}return ac}
