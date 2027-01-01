@@ -9,6 +9,7 @@ import AccountScreen from './components/AccountScreen';
 import LeaderboardScreen from './components/LeaderboardScreen';
 import MatchHistoryScreen from './components/MatchHistoryScreen';
 import FriendsScreen from './components/FriendsScreen';
+import ChatScreen from './components/ChatScreen';
 import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
 
@@ -49,6 +50,7 @@ export default function App() {
   const [leaderboardOpen,setLeaderboardOpen]=useState(false);
   const [historyOpen,setHistoryOpen]=useState(false);
   const [friendsOpen,setFriendsOpen]=useState(false);
+  const [chatOpen,setChatOpen]=useState(false);
   const [storeOpen,setStoreOpen]=useState(false);
   const [webLoading,setWebLoading]=useState(true);
 
@@ -229,12 +231,13 @@ export default function App() {
 
   const onBack=useCallback(()=>{
     if(storeOpen){setStoreOpen(false);return true}
+    if(chatOpen){setChatOpen(false);return true}
     if(friendsOpen){setFriendsOpen(false);return true}
     if(historyOpen){setHistoryOpen(false);return true}
     if(leaderboardOpen){setLeaderboardOpen(false);return true}
     if(accountOpen){setAccountOpen(false);return true}
     return false;
-  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen]);
+  },[accountOpen,leaderboardOpen,historyOpen,friendsOpen,storeOpen,chatOpen]);
   useEffect(()=>{
     const sub=BackHandler.addEventListener('hardwareBackPress',onBack);
     return()=>sub.remove();
@@ -258,6 +261,7 @@ export default function App() {
         webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(ownedProducts)+'); true;');
       }}
     />
+    {session&&!chatOpen&&!webLoading&&<TouchableOpacity onPress={()=>setChatOpen(true)} style={styles.chatFab}><Text style={styles.chatFabText}>💬 الدردشة</Text></TouchableOpacity>}
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
     {session&&<Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
@@ -277,6 +281,9 @@ export default function App() {
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
     </Modal>}
+    {session&&<Modal visible={chatOpen} animationType="slide" onRequestClose={()=>setChatOpen(false)}>
+      <ChatScreen userId={session.user.id} onClose={()=>setChatOpen(false)}/>
+    </Modal>}
     {session&&<Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
       <MonetizationScreen user={session.user} initialOwnedProducts={ownedProducts} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
     </Modal>}
@@ -284,6 +291,7 @@ export default function App() {
 }
 
 const styles=StyleSheet.create({
+ chatFab:{position:'absolute',bottom:22,right:16,backgroundColor:'#6846d1',paddingHorizontal:18,paddingVertical:13,borderRadius:24,borderWidth:1,borderColor:'#ffd23a',elevation:8},chatFabText:{color:'#fff',fontWeight:'900',fontSize:15},
  root:{flex:1,backgroundColor:'#080d2b'},webview:{flex:1,backgroundColor:'#080d2b'},
  center:{flex:1,backgroundColor:'#080d2b',alignItems:'center',justifyContent:'center'},
  loadingText:{color:'#fff',marginTop:14,fontSize:15,fontWeight:'700'},
