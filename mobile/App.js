@@ -12,7 +12,7 @@ import FriendsScreen from './components/FriendsScreen';
 import MonetizationScreen from './components/MonetizationScreen';
 import { GAME_HTML } from './gameHtml';
 
-function makeGameHtml(profile, cloudSave) {
+function makeGameHtml(profile, cloudSave, ownedProducts) {
   const bootstrap = [
     "try {",
     "const key = 'supergoal_v1';",
@@ -23,6 +23,7 @@ function makeGameHtml(profile, cloudSave) {
     "const cloud = " + JSON.stringify(cloudSave || null) + ";",
     "if (cloud && typeof cloud === 'object') Object.assign(current, cloud);",
     "current.profile = { name: " + JSON.stringify(profile.display_name || 'لاعب') + ", avatar: " + JSON.stringify(profile.avatar_emoji || '⚽') + ", complete: true };",
+    "current.ownedProducts = " + JSON.stringify(ownedProducts || []) + ";",
     "localStorage.setItem(key, JSON.stringify(current));",
     "} catch (_) {}",
     "window.__SG_AUTH_USER_ID = " + JSON.stringify(profile.id) + ";",
@@ -35,6 +36,7 @@ export default function App() {
   const [session,setSession]=useState(null);
   const [profile,setProfile]=useState(null);
   const [cloudSave,setCloudSave]=useState(null);
+  const [ownedProducts,setOwnedProducts]=useState([]);
   const roomSession=useRef('');
   const roomChannel=useRef(null);
   const roomReady=useRef(false);
@@ -66,6 +68,13 @@ export default function App() {
     const saved=await supabase.from('player_saves').select('save_data').eq('user_id',user.id).maybeSingle();
     if(saved.error)throw saved.error;
     setCloudSave(saved.data?.save_data||null);
+    const [inventory,entitlements]=await Promise.all([
+      supabase.from('player_inventory').select('product_id').eq('user_id',user.id),
+      supabase.from('player_entitlements').select('product_id').eq('user_id',user.id).eq('is_active',true),
+    ]);
+    if(inventory.error)throw inventory.error;
+    if(entitlements.error)throw entitlements.error;
+    setOwnedProducts([...new Set([...(inventory.data||[]).map(x=>x.product_id),...(entitlements.data||[]).map(x=>x.product_id)])]);
     setProfile(data);
   },[]);
 
@@ -84,7 +93,7 @@ export default function App() {
       if(nextSession){
         setTimeout(()=>loadProfile(nextSession.user).catch(e=>Alert.alert('ملف اللاعب',e.message)),0);
       }else{
-        setProfile(null);setCloudSave(null);if(saveTimer.current)clearTimeout(saveTimer.current);
+        setProfile(null);setCloudSave(null);setOwnedProducts([]);if(saveTimer.current)clearTimeout(saveTimer.current);
         setAccountOpen(false);setLeaderboardOpen(false);setHistoryOpen(false);setFriendsOpen(false);setStoreOpen(false);
       }
     });
@@ -95,7 +104,7 @@ export default function App() {
     return()=>{alive=false;subscription.unsubscribe();appState.remove()};
   },[loadProfile]);
 
-  const html=useMemo(()=>profile?makeGameHtml(profile,cloudSave):'', [profile?.id,cloudSave]);
+  const html=useMemo(()=>profile?makeGameHtml(profile,cloudSave,ownedProducts):'', [profile?.id,cloudSave,ownedProducts]);
 
   useEffect(()=>{
     if(!session?.user?.id||!profile?.id)return;
@@ -234,7 +243,7 @@ export default function App() {
         setWebLoading(false);
         const payload=JSON.stringify({display_name:profile.display_name,avatar_emoji:profile.avatar_emoji});
         const peers=JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})));
-        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); true;');
+        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(ownedProducts)+'); true;');
       }}
     />
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
@@ -257,7 +266,7 @@ export default function App() {
       }}/>
     </Modal>
     <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
-      <MonetizationScreen user={session.user} onClose={()=>setStoreOpen(false)}/>
+      <MonetizationScreen user={session.user} onInventoryChanged={(products)=>{setOwnedProducts(products);webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(products)+'); true;')}} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
 }
