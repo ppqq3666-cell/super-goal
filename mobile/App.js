@@ -139,7 +139,7 @@ export default function App() {
       const patch=message.presence||{};
       const id=roomSession.current;
       roomPeers.current[id]={...(roomPeers.current[id]||{}),...patch};
-      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})))+',true,'+JSON.stringify(id)+'); true;');
+      webView.current?.injectJavaScript('window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})))+','+JSON.stringify(roomReady.current)+','+JSON.stringify(id)+'); true;');
       const channel=roomChannel.current;
       if(channel&&roomReady.current)channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}}).catch(()=>{});
       return;
@@ -202,7 +202,8 @@ export default function App() {
       onMessage={onMessage} onLoadStart={()=>setWebLoading(true)} onLoadEnd={()=>{
         setWebLoading(false);
         const payload=JSON.stringify({display_name:profile.display_name,avatar_emoji:profile.avatar_emoji});
-        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); true;');
+        const peers=JSON.stringify(Object.entries(roomPeers.current).map(([peer,presence])=>({peer,presence})));
+        webView.current?.injectJavaScript('window.SG_SYNC_PROFILE && window.SG_SYNC_PROFILE('+payload+'); window.__SG_ROOM_UPDATE && window.__SG_ROOM_UPDATE('+peers+','+JSON.stringify(roomReady.current)+','+JSON.stringify(roomSession.current)+'); true;');
       }}
     />
     {webLoading&&<View style={styles.loadingOverlay}><ActivityIndicator size="large" color="#ffd23a"/><Text style={styles.loadingText}>جاري تجهيز SUPER GOAL...</Text></View>}
