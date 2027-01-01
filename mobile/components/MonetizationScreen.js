@@ -13,9 +13,9 @@ const STORE_ITEMS = [
 ];
 const STORE_IDS = STORE_ITEMS.map((item) => item.id);
 
-export default function MonetizationScreen({ user, onClose, onInventoryChanged }) {
+export default function MonetizationScreen({ user, onClose, onInventoryChanged, initialOwnedProducts = [] }) {
   const [wallet, setWallet] = useState(0);
-  const [ownedProducts, setOwnedProducts] = useState([]);
+  const [ownedProducts, setOwnedProducts] = useState(initialOwnedProducts);
   const [purchaseHistory, setPurchaseHistory] = useState([]);
   const [dailyClaimed, setDailyClaimed] = useState(false);
   const [dailyBusy, setDailyBusy] = useState(false);
@@ -32,7 +32,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   const [adMessage, setAdMessage] = useState('');
   const finishTransactionRef = useRef(null);
   const processingPurchases = useRef(new Set());
-  const hasLifetime = entitlements.some((item) => item.product_id === 'ad_free_lifetime' && item.is_active && !item.revoked_at && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()));
+  const hasLifetime = ownedProducts.includes('ad_free_lifetime') || entitlements.some((item) => item.product_id === 'ad_free_lifetime' && item.is_active && !item.revoked_at && (!item.expires_at || new Date(item.expires_at).getTime() > Date.now()));
 
   const refresh = useCallback(async () => {
     if (!user?.id) return;
@@ -75,6 +75,11 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
   }, [refresh]);
 
   useEffect(() => {
+    setOwnedProducts(initialOwnedProducts);
+  }, [initialOwnedProducts]);
+
+  useEffect(() => {
+    if (hasLifetime) return;
     let active = true;
     (async () => {
       try {
@@ -88,7 +93,7 @@ export default function MonetizationScreen({ user, onClose, onInventoryChanged }
       }
     })();
     return () => { active = false; };
-  }, []);
+  }, [hasLifetime]);
 
   const processPurchase = useCallback(async (purchase, silent = false) => {
     const token = purchase?.purchaseToken;
