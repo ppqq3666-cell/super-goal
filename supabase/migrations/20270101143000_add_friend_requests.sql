@@ -1,0 +1,9 @@
+create table if not exists public.friendships (id uuid primary key default gen_random_uuid(), requester_id uuid not null references auth.users(id) on delete cascade, addressee_id uuid not null references auth.users(id) on delete cascade, status text not null default 'pending' check(status in ('pending','accepted','declined','blocked')), created_at timestamptz not null default now(), updated_at timestamptz not null default now(), constraint friendships_not_self check(requester_id<>addressee_id), constraint friendships_pair_unique unique(requester_id,addressee_id));
+create index if not exists friendships_addressee_status_idx on public.friendships(addressee_id,status,created_at desc);
+create index if not exists friendships_requester_status_idx on public.friendships(requester_id,status,created_at desc);
+alter table public.friendships enable row level security;
+create policy "Users can view their friendship rows" on public.friendships for select to authenticated using((select auth.uid())=requester_id or (select auth.uid())=addressee_id);
+create policy "Users can send friend requests" on public.friendships for insert to authenticated with check((select auth.uid())=requester_id and status='pending');
+create policy "Recipients can update friend requests" on public.friendships for update to authenticated using((select auth.uid())=addressee_id and status='pending') with check((select auth.uid())=addressee_id and status in('accepted','declined','blocked'));
+create policy "Participants can remove friendships" on public.friendships for delete to authenticated using((select auth.uid())=requester_id or (select auth.uid())=addressee_id);
+grant select,insert,update,delete on public.friendships to authenticated;
