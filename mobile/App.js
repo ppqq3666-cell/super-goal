@@ -215,6 +215,11 @@ export default function App() {
     if(error)Alert.alert('تسجيل الخروج',error.message);
   };
 
+  const syncOwnedProducts=useCallback((products)=>{
+    setOwnedProducts(products);
+    webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(products)+'); true;');
+  },[]);
+
   const onBack=useCallback(()=>{
     if(storeOpen){setStoreOpen(false);return true}
     if(friendsOpen){setFriendsOpen(false);return true}
@@ -266,7 +271,7 @@ export default function App() {
       }}/>
     </Modal>
     <Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
-      <MonetizationScreen user={session.user} onInventoryChanged={(products)=>{setOwnedProducts(products);webView.current?.injectJavaScript('window.SG_SYNC_OWNED_PRODUCTS && window.SG_SYNC_OWNED_PRODUCTS('+JSON.stringify(products)+'); true;')}} onClose={()=>setStoreOpen(false)}/>
+      <MonetizationScreen user={session.user} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
     </Modal>
   </View>;
 }
