@@ -262,13 +262,13 @@ export default function App() {
     {session&&<Modal visible={accountOpen} animationType="slide" onRequestClose={()=>setAccountOpen(false)}>
       <AccountScreen user={session.user} profile={profile} onClose={()=>setAccountOpen(false)}
         onSaved={onProfileSaved} onSignOut={signOut} onLeaderboard={()=>{setAccountOpen(false);setLeaderboardOpen(true)}} onHistory={()=>{setAccountOpen(false);setHistoryOpen(true)}} onFriends={()=>{setAccountOpen(false);setFriendsOpen(true)}} onStore={()=>{setAccountOpen(false);setStoreOpen(true)}}/>
-    </Modal>
+    </Modal>}
     {session&&<Modal visible={leaderboardOpen} animationType="slide" onRequestClose={()=>setLeaderboardOpen(false)}>
       <LeaderboardScreen onClose={()=>setLeaderboardOpen(false)}/>
-    </Modal>
+    </Modal>}
     {session&&<Modal visible={historyOpen} animationType="slide" onRequestClose={()=>setHistoryOpen(false)}>
       <MatchHistoryScreen userId={session.user.id} onClose={()=>setHistoryOpen(false)}/>
-    </Modal>
+    </Modal>}
     {session&&<Modal visible={friendsOpen} animationType="slide" onRequestClose={()=>setFriendsOpen(false)}>
       <FriendsScreen userId={session.user.id} onClose={()=>setFriendsOpen(false)} onInvite={async(friend)=>{
         const {data,error}=await supabase.from('game_invites').insert({inviter_id:session.user.id,invitee_id:friend.id}).select('id').single();
@@ -276,10 +276,10 @@ export default function App() {
         webView.current?.injectJavaScript('window.SG_CREATE_FRIEND_ROOM && window.SG_CREATE_FRIEND_ROOM('+JSON.stringify(friend.id)+'); true;');
         Alert.alert('تم إرسال الدعوة','أرسلنا دعوة إلى '+(friend.display_name||'صديقك')+'. سيبدأ اللعب عند قبولها.');
       }}/>
-    </Modal>
+    </Modal>}
     {session&&<Modal visible={storeOpen} animationType="slide" onRequestClose={()=>setStoreOpen(false)}>
       <MonetizationScreen user={session.user} initialOwnedProducts={ownedProducts} onInventoryChanged={syncOwnedProducts} onClose={()=>setStoreOpen(false)}/>
-    </Modal>
+    </Modal>}
   </View>;
 }
 
