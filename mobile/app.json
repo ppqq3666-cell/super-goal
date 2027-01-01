@@ -11,8 +11,7 @@
       "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#101a49"
-      },
-      "edgeToEdgeEnabled": true
+      }
     },
     "ios": {
       "supportsTablet": true,
