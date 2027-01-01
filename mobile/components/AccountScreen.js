@@ -39,6 +39,7 @@ export default function AccountScreen({ user, profile, onClose, onSaved, onSignO
         <Text style={styles.logo}>SUPER GOAL</Text>
         <Text style={styles.title}>ملف اللاعب</Text>
         <Text style={styles.email}>{user.email}</Text>
+        <Text selectable style={styles.email}>Player ID: {user.id}</Text>
         <Text style={styles.label}>صورتك الشخصية</Text>
         <View style={styles.avatars}>
           {AVATARS.map((item) => (
