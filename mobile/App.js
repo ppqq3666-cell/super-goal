@@ -1,3 +1,5 @@
+import { registerGlobals } from '@livekit/react-native';
+registerGlobals();
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator, Alert, AppState, BackHandler, Modal, StatusBar, StyleSheet, Text, TouchableOpacity, View,
