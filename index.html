@@ -123,6 +123,33 @@ h1{direction:ltr;text-align:center;font-size:calc(var(--u)*46);font-style:italic
 <div class="welcome" id="welcome"><div class="welcome-box"><div style="font-size:54px">⚽</div><h1 style="font-size:34px">SUPER GOAL</h1><h2 id="welcomeTitle">أهلاً بك في الملعب!</h2><p id="welcomeHint">أنشئ ملف لاعب محلياً واختر صورتك قبل البداية.</p><input id="playerNameInput" maxlength="18" autocomplete="nickname" placeholder="اكتب اسم اللاعب"><div style="color:#ffd23a;margin-top:13px;font-weight:900">اختر صورتك الشخصية</div><div class="avatar-grid" id="avatarGrid"></div><button class="gold" id="saveProfileBtn">🚀 دخول اللعبة</button><div style="color:#aebcff;font-size:12px;margin-top:10px">هذا ملف لاعب محفوظ على جهازك، وليس حساباً موثقاً بكلمة مرور.</div></div></div>
 </div>
 <input id="sgImportFile" type="file" accept="application/json,.json" style="display:none">
+
+<!-- Shared Supabase identity layer: web and Expo use the same project and tables. -->
+<style>
+#sgCloudGate{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 12%,#283b9c,#070b25 78%);font-family:system-ui,Tahoma,Arial}
+#sgCloudGate[hidden]{display:none}#sgCloudCard{width:min(480px,100%);max-height:94dvh;overflow:auto;background:linear-gradient(155deg,#17245f,#0c123e);border:2px solid #7a4dff;border-radius:24px;padding:22px;box-shadow:0 18px 60px #0009;text-align:center}
+#sgCloudCard h1{font-size:34px;color:#ffd23a}#sgCloudCard h2{color:#fff;margin:12px 0}#sgCloudCard p{color:#c6d0ff;margin:8px 0 14px}
+#sgCloudCard input{display:block;width:100%;margin:9px 0;border:2px solid #6272c8;border-radius:12px;padding:13px;background:#090f35;color:white;font:inherit;font-size:16px;text-align:center;outline:none;user-select:text}
+#sgCloudCard button{width:100%;margin-top:9px;padding:13px;font-size:15px}#sgCloudCard .sgGold{background:linear-gradient(#ffcf33,#f08a00);color:#3a1d00}#sgCloudCard .sgFb{background:#1877f2}#sgCloudCard .sgSub{background:#263477}#sgCloudMsg{min-height:22px;color:#ffd978;font-size:13px;margin:8px}
+#sgCloudAccount{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;padding:16px;background:#050820d9}
+#sgCloudAccount.on{display:flex}#sgCloudAccount .sgPane{width:min(560px,100%);max-height:92dvh;overflow:auto;background:#121d55;border:2px solid #6954d9;border-radius:22px;padding:18px}
+#sgCloudAccount h2{color:#ffd23a;text-align:center;margin:8px}#sgCloudAccount input{width:100%;margin:7px 0;padding:11px;border-radius:10px;border:1px solid #6272c8;background:#090f35;color:#fff;font:inherit;user-select:text}
+#sgCloudAccount .sgActions{display:flex;gap:7px;flex-wrap:wrap}#sgCloudAccount .sgActions button{flex:1;min-width:105px}#sgCloudAccount .sgEntry{display:flex;align-items:center;gap:9px;background:#1b286b;border-radius:11px;padding:9px;margin:7px 0;text-align:right}#sgCloudAccount .sgEntry span:nth-child(2){flex:1;min-width:0}#sgCloudAccount small{display:block;color:#b9c2ff;overflow-wrap:anywhere}#sgCloudAccount .sgAv{font-size:25px}
+</style>
+<div id="sgCloudGate">
+ <div id="sgCloudCard"><div style="font-size:48px">⚽</div><h1>SUPER GOAL</h1><h2 id="sgAuthTitle">تسجيل الدخول</h2><p>حسابك واحد على الويب وتطبيق Android</p>
+  <input id="sgAuthName" maxlength="24" placeholder="اسم اللاعب (للحساب الجديد)" autocomplete="nickname" style="display:none">
+  <input id="sgAuthEmail" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+  <input id="sgAuthPassword" type="password" placeholder="كلمة المرور (8 أحرف على الأقل)" autocomplete="current-password">
+  <div id="sgCloudMsg"></div>
+  <button class="sgGold" id="sgAuthSubmit">تسجيل الدخول</button><button class="sgFb" id="sgAuthFacebook">f  المتابعة باستخدام Facebook</button>
+  <button class="sgSub" id="sgAuthSwitch">إنشاء حساب جديد</button><button class="sgSub" id="sgAuthReset">نسيت كلمة المرور؟</button>
+ </div>
+</div>
+<div id="sgCloudAccount"><div class="sgPane"><h2>حساب SUPER GOAL</h2><div id="sgAccountBody"></div><div class="sgActions"><button class="sgSub" id="sgAccountClose">رجوع للعبة</button><button class="red" id="sgAccountOut">تسجيل الخروج</button></div></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
 <script>
 (function(){
  const peers={}; const callbacks=[];
@@ -873,7 +900,7 @@ V4.features=['4 شخصيات جديدة','4 مهارات خارقة جديدة',
 V4.getCareer=()=>JSON.parse(JSON.stringify(career()));V4.leagueName=leagueName;V4.version='6.0';
 
 window.SG={net,get G(){return G},get save(){return save},setBot:v=>bot=v,step,STEP,start:startMatch};
-window.SG_SYNC_PROFILE=function(p){if(!p)return;save.profile={name:String(p.display_name||'لاعب').slice(0,24),avatar:String(p.avatar_emoji||'⚽'),complete:true};persist();refresh();if(net.room)profile()};
+window.SG_SYNC_PROFILE=function(p){if(!p)return;save.profile={name:String(p.display_name||'لاعب').slice(0,24),avatar:String(p.avatar_emoji||'⚽'),complete:true};persist();if($('welcome'))$('welcome').classList.remove('on');refresh();if(net.room)profile()};
 const __sgOriginalEndMatch=endMatch;endMatch=function(){const match=G;__sgOriginalEndMatch();if(match&&!match._nativeMatchSent&&match.mode!=='two'&&match.state==='end'&&window.ReactNativeWebView){match._nativeMatchSent=true;const id=(window.crypto&&window.crypto.randomUUID)?window.crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});window.ReactNativeWebView.postMessage(JSON.stringify({type:'match-result',idempotency_key:id,mode:match.mode==='cup'?'cup':match.mode==='online'?'online':'bot',player_score:match.score[match.me],opponent_score:match.score[1-match.me]}))}};
 const PLAYER_AVATARS=['⚽','🦅','🐯','🤖','🥷','👑','🌟','🔥','🐼','🦊','🐉','🚀'];let chosenAvatar=save.profile.avatar||'⚽';
 function openProfile(edit=false){if(window.ReactNativeWebView){window.ReactNativeWebView.postMessage(JSON.stringify({type:'profile-edit'}));return;}chosenAvatar=save.profile.avatar||'⚽';$('welcomeTitle').textContent=edit?'تعديل ملف اللاعب':'أهلاً بك في الملعب!';$('welcomeHint').textContent=edit?'حدّث اسمك وصورتك الشخصية.':'أنشئ ملف لاعب محلياً واختر صورتك قبل البداية.';$('playerNameInput').value=save.profile.name||'';$('saveProfileBtn').textContent=edit?'💾 حفظ الملف':'🚀 دخول اللعبة';$('avatarGrid').innerHTML=PLAYER_AVATARS.map(a=>'<button type="button" class="avatar-choice '+(a===chosenAvatar?'sel':'')+'" data-avatar="'+a+'">'+a+'</button>').join('');$('welcome').classList.add('on');setTimeout(()=>$('playerNameInput').focus(),80)}
@@ -892,6 +919,65 @@ resize();refresh();try{if(localStorage.getItem('sg_back')==='online'){localStora
   setTimeout(function(){queued=false;try{window.ReactNativeWebView.postMessage(JSON.stringify({type:'save-sync',save:save}))}catch(_){}},900);
  };
  setTimeout(function(){try{window.ReactNativeWebView&&window.ReactNativeWebView.postMessage(JSON.stringify({type:'save-sync',save:save}))}catch(_){}},1200);
+})();
+</script>
+<script>
+(function(){
+ const URL='https://awhcwgjkgduidsxxgdga.supabase.co';
+ const KEY='sb_publishable_r-FdswMDI6IxUFHtyoCDsw_37ifr_gI';
+ if(window.ReactNativeWebView){gate.hidden=true;return;}
+ const client=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true,flowType:'pkce'}});
+ window.SG_SUPABASE=client;
+ const $=id=>document.getElementById(id),gate=$('sgCloudGate'),account=$('sgCloudAccount');
+ let mode='signin',user=null,profileRow=null,saveTimer=null,channel=null,peerMap={},peerCallbacks=[],authUserId=null;
+ function message(t){$('sgCloudMsg').textContent=t||''}
+ function authMode(next){mode=next;$('sgAuthTitle').textContent=next==='signup'?'إنشاء حساب لاعب':'تسجيل الدخول';$('sgAuthName').style.display=next==='signup'?'block':'none';$('sgAuthSubmit').textContent=next==='signup'?'إنشاء الحساب':'تسجيل الدخول';$('sgAuthSwitch').textContent=next==='signup'?'لديك حساب؟ سجّل الدخول':'إنشاء حساب جديد';$('sgAuthReset').style.display=next==='signup'?'none':'block';message('')}
+ $('sgAuthSwitch').onclick=()=>authMode(mode==='signup'?'signin':'signup');
+ $('sgAuthSubmit').onclick=async()=>{const email=$('sgAuthEmail').value.trim().toLowerCase(),password=$('sgAuthPassword').value,name=$('sgAuthName').value.trim();if(!/^\S+@\S+\.\S+$/.test(email))return message('اكتب بريداً إلكترونياً صحيحاً.');if(password.length<8)return message('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');if(mode==='signup'&&name.length<2)return message('اكتب اسم لاعب من حرفين على الأقل.');$('sgAuthSubmit').disabled=true;message('جارٍ الاتصال…');try{const r=mode==='signup'?await client.auth.signUp({email,password,options:{data:{display_name:name}}}):await client.auth.signInWithPassword({email,password});if(r.error)throw r.error;if(mode==='signup'&&!r.data.session)message('تحقق من بريدك الإلكتروني ثم سجّل الدخول.');else message('تم الدخول بنجاح.')}catch(e){message(e.message||'تعذر تسجيل الدخول.')}finally{$('sgAuthSubmit').disabled=false}};
+ $('sgAuthFacebook').onclick=async()=>{message('جارٍ فتح Facebook…');const {error}=await client.auth.signInWithOAuth({provider:'facebook',options:{redirectTo:location.origin+location.pathname}});if(error)message(error.message)};
+ $('sgAuthReset').onclick=async()=>{const email=$('sgAuthEmail').value.trim().toLowerCase();if(!email)return message('اكتب بريدك الإلكتروني أولاً.');const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo:location.href});message(error?error.message:'أرسلنا رابط استعادة كلمة المرور إلى بريدك.')};
+ async function ensureProfile(u){let {data,error}=await client.from('profiles').select('id,username,display_name,avatar_emoji,avatar_url').eq('id',u.id).maybeSingle();if(error)throw error;if(!data){let base=('player_'+u.id.replace(/-/g,'').slice(0,8)).toLowerCase();const r=await client.from('profiles').upsert({id:u.id,username:base,display_name:u.user_metadata?.display_name||'لاعب',avatar_emoji:'⚽'}).select('id,username,display_name,avatar_emoji,avatar_url').single();if(r.error)throw r.error;data=r.data}return data}
+ async function cloudLoad(u,p){const {data,error}=await client.from('player_saves').select('save_data').eq('user_id',u.id).maybeSingle();if(error)throw error;const cloud=data?.save_data;if(cloud&&typeof cloud==='object'){try{const current=JSON.parse(localStorage.getItem('supergoal_v1')||'{}');Object.assign(current,cloud);localStorage.setItem('supergoal_v1',JSON.stringify(current));if(window.SG?.save){Object.assign(window.SG.save,cloud);window.SG_SYNC_PROFILE(p)}}catch(e){}}}
+ function cloudSave(){if(!user||!window.SG?.save)return;clearTimeout(saveTimer);const snapshot=JSON.parse(JSON.stringify(window.SG.save));saveTimer=setTimeout(async()=>{const {error}=await client.from('player_saves').upsert({user_id:user.id,save_data:snapshot,updated_at:new Date().toISOString()},{onConflict:'user_id'});if(error)console.warn('SUPER GOAL cloud save:',error.message)},900)}
+ function roomNotify(){peerCallbacks.forEach(fn=>{try{fn()}catch(e){}})}
+ async function setupRoom(u,p){if(channel)await client.removeChannel(channel);peerMap={};const id='web-'+u.id+'-'+Math.random().toString(36).slice(2);channel=client.channel('supergoal-lobby-v1',{config:{private:true,presence:{key:id},broadcast:{self:false}}});channel.on('presence',{event:'sync'},()=>{peerMap={};const state=channel.presenceState();Object.values(state).forEach(list=>(list||[]).forEach(x=>{if(x.peer&&x.peer!==id)peerMap[x.peer]=x}));roomNotify()}).on('broadcast',{event:'sg-state'},({payload})=>{if(payload?.peer&&payload.peer!==id){peerMap[payload.peer]={...(peerMap[payload.peer]||{}),...(payload.presence||{})};roomNotify()}}).on('postgres_changes',{event:'INSERT',schema:'public',table:'game_invites',filter:'invitee_id=eq.'+u.id},async({new:invite})=>{if(!invite||invite.status!=='pending'||new Date(invite.expires_at).getTime()<Date.now())return;const accept=confirm('صديقك يدعوك إلى مباراة أونلاين. قبول الدعوة؟');const status=accept?'accepted':'declined';const result=await client.from('game_invites').update({status}).eq('id',invite.id);if(result.error)return alert(result.error.message);if(!accept)return;let found=null;for(let n=0;n<12&&!found;n++){found=Object.entries(peerMap).find(([,presence])=>presence.userId===invite.inviter_id);if(!found)await new Promise(resolve=>setTimeout(resolve,500))}if(found&&window.SG_JOIN_FRIEND_ROOM)window.SG_JOIN_FRIEND_ROOM(found[0]);else alert('غرفة صديقك غير متاحة الآن.')}).subscribe(async status=>{if(status==='SUBSCRIBED'){window.__SG_ROOM_READY=true;await channel.track({peer:id,userId:u.id,name:p.display_name,avatar:p.avatar_emoji});roomNotify()}else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){window.__SG_ROOM_READY=false;roomNotify()}});window.SG_ROOM={connect:async()=>({connected:()=>!!window.__SG_ROOM_READY,presence:async patch=>{if(!channel||!window.__SG_ROOM_READY)throw Error('اتصال Supabase Realtime غير جاهز');await channel.track({peer:id,userId:u.id,name:p.display_name,avatar:p.avatar_emoji,...patch});await channel.send({type:'broadcast',event:'sg-state',payload:{peer:id,presence:patch}})},peers:()=>Object.entries(peerMap).map(([peer,presence])=>({peer,presence,sameTab:false})),peer:id=>{const x=peerMap[id];return x?{peer:id,presence:x}:null},onPeers:fn=>{peerCallbacks.push(fn);return()=>peerCallbacks=peerCallbacks.filter(x=>x!==fn)},onConnection:fn=>{peerCallbacks.push(fn);if(window.__SG_ROOM_READY)fn();return()=>peerCallbacks=peerCallbacks.filter(x=>x!==fn)}})}}
+ async function showAccount(){if(!user||!profileRow)return;const p=profileRow;$('sgAccountBody').innerHTML='<p style="text-align:center;color:#b9c2ff">'+user.email+'</p><p style="text-align:center;color:#b9c2ff;overflow-wrap:anywhere">Player ID: '+user.id+'</p><label>اسم اللاعب</label><input id="sgEditName" maxlength="24"><label>اسم المستخدم الفريد</label><input id="sgEditUsername" maxlength="24"><div style="color:#ffd23a;margin:12px 0">الصورة الشخصية</div><div id="sgAvatarChoices" class="sgActions"></div><button class="sgGold" id="sgSaveProfile">حفظ الملف</button><hr style="margin:14px 0;border-color:#ffffff33"><h2>الأصدقاء واللعب أونلاين</h2><input id="sgFriendQuery" placeholder="ابحث بالاسم أو Player ID"><button class="sgSub" id="sgFriendSearch">بحث عن لاعب</button><div id="sgFriendResults"></div><div id="sgFriendLists"></div>';
+ $('sgEditName').value=p.display_name||'';$('sgEditUsername').value=p.username||'';let avatar=p.avatar_emoji||'⚽';const avatars=['⚽','🦅','🐯','🤖','🥷','👑','🌟','🔥','🐼','🦊','🐉','🚀'];$('sgAvatarChoices').innerHTML=avatars.map(x=>'<button type="button" data-sga="'+x+'" style="width:auto;min-width:42px;flex:1;background:'+(x===avatar?'#5142a0':'#263477')+'">'+x+'</button>').join('');$('sgAvatarChoices').onclick=e=>{const b=e.target.closest('[data-sga]');if(!b)return;avatar=b.dataset.sga;$('sgAvatarChoices').querySelectorAll('button').forEach(x=>x.style.background=x.dataset.sga===avatar?'#5142a0':'#263477')};
+ $('sgSaveProfile').onclick=async()=>{const name=$('sgEditName').value.trim(),username=$('sgEditUsername').value.trim().toLowerCase();if(name.length<2||name.length>24)return alert('الاسم من حرفين إلى 24 حرفاً.');if(!/^[a-z0-9_]{3,24}$/.test(username))return alert('اسم المستخدم: 3 إلى 24 حرفاً إنجليزياً أو رقماً أو _.');const {data,error}=await client.from('profiles').update({display_name:name,username,avatar_emoji:avatar,updated_at:new Date().toISOString()}).eq('id',user.id).select('id,username,display_name,avatar_emoji,avatar_url').single();if(error)return alert(error.code==='23505'?'اسم المستخدم محجوز.':error.message);profileRow=data;window.SG_SYNC_PROFILE(data);alert('تم حفظ ملفك في Supabase.')};
+ $('sgFriendSearch').onclick=async()=>{const q=$('sgFriendQuery').value.trim();if(q.length<2)return alert('اكتب اسم اللاعب أو المعرّف.');let query=client.from('profiles').select('id,username,display_name,avatar_emoji').neq('id',user.id).limit(20);query=/^[0-9a-f-]{36}$/i.test(q)?query.eq('id',q):query.or('username.ilike.%'+q.replace(/[%_,]/g,'')+'%,display_name.ilike.%'+q.replace(/[%_,]/g,'')+'%');const {data,error}=await query;if(error)return alert(error.message);$('sgFriendResults').innerHTML='';(data||[]).forEach(x=>{const el=document.createElement('div');el.className='sgEntry';const av=document.createElement('b');av.className='sgAv';av.textContent=x.avatar_emoji||'⚽';const details=document.createElement('span');details.textContent=x.display_name||'لاعب';const small=document.createElement('small');small.textContent='@'+x.username+' · '+x.id;details.appendChild(small);const btn=document.createElement('button');btn.textContent='إضافة';btn.style.width='auto';btn.onclick=async()=>{const r=await client.from('friendships').insert({requester_id:user.id,addressee_id:x.id});alert(r.error?(r.error.code==='23505'?'يوجد طلب سابق.':r.error.message):'تم إرسال طلب الصداقة.');loadFriends()};el.append(av,details,btn);$('sgFriendResults').appendChild(el)})};
+ async function loadFriends(){const root=$('sgFriendLists');if(!root)return;const {data,error}=await client.from('friendships').select('id,requester_id,addressee_id,status').or('requester_id.eq.'+user.id+',addressee_id.eq.'+user.id);if(error){root.textContent=error.message;return}root.innerHTML='<h3 style="color:#ffd23a">طلبات الصداقة الواردة</h3>';const rows=data||[],pending=rows.filter(x=>x.status==='pending'&&x.addressee_id===user.id),accepted=rows.filter(x=>x.status==='accepted');const ids=[...new Set([...pending.map(x=>x.requester_id),...accepted.map(x=>x.requester_id===user.id?x.addressee_id:x.requester_id)])];let map={};if(ids.length){const r=await client.from('profiles').select('id,username,display_name,avatar_emoji').in('id',ids);map=Object.fromEntries((r.data||[]).map(x=>[x.id,x]))}function item(row,player,buttons){const el=document.createElement('div');el.className='sgEntry';const av=document.createElement('b');av.className='sgAv';av.textContent=player?.avatar_emoji||'⚽';const d=document.createElement('span');d.textContent=player?.display_name||'لاعب';const sm=document.createElement('small');sm.textContent='@'+(player?.username||'player')+' · '+(player?.id||'');d.appendChild(sm);el.append(av,d);buttons.forEach(([label,fn])=>{const b=document.createElement('button');b.style.width='auto';b.textContent=label;b.onclick=fn;el.appendChild(b)});root.appendChild(el)}pending.forEach(x=>item(x,map[x.requester_id],[['قبول',async()=>{const r=await client.from('friendships').update({status:'accepted',updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)alert(r.error.message);loadFriends()}],['رفض',async()=>{const r=await client.from('friendships').update({status:'declined',updated_at:new Date().toISOString()}).eq('id',x.id);if(r.error)alert(r.error.message);loadFriends()}]]));root.insertAdjacentHTML('beforeend','<h3 style="color:#ffd23a">أصدقائي</h3>');accepted.forEach(x=>{const friend=map[x.requester_id===user.id?x.addressee_id:x.requester_id];item(x,friend,[['دعوة للعب',async()=>{const r=await client.from('game_invites').insert({inviter_id:user.id,invitee_id:friend.id});if(r.error)return alert(r.error.message);if(window.SG_CREATE_FRIEND_ROOM)window.SG_CREATE_FRIEND_ROOM(friend.id);alert('تم إرسال دعوة اللعب.')} ]])})}
+ await loadFriends();account.classList.add('on')}
+ $('sgAccountClose').onclick=()=>account.classList.remove('on');$('sgAccountOut').onclick=async()=>{const {error}=await client.auth.signOut();if(error)alert(error.message);account.classList.remove('on')};
+ async function authenticated(u){
+  if(authUserId===u.id&&profileRow)return;
+  authUserId=u.id;user=u;
+  try{
+   profileRow=await ensureProfile(u);
+   await cloudLoad(u,profileRow);
+   window.__SG_AUTH_USER_ID=u.id;
+   window.SG_SYNC_PROFILE(profileRow);
+   gate.hidden=true;
+   await setupRoom(u,profileRow);
+   if(!window.__SG_CLOUD_SAVE_HOOK){
+    window.__SG_CLOUD_SAVE_HOOK=true;
+    const waitForGame=setInterval(()=>{
+     if(!window.SG?.save)return;
+     clearInterval(waitForGame);
+     window.__SG_CLOUD_LAST=JSON.stringify(window.SG.save);
+     const observer=setInterval(()=>{
+      if(!user){clearInterval(observer);return;}
+      const snapshot=JSON.stringify(window.SG?.save||{});
+      if(snapshot!==window.__SG_CLOUD_LAST){window.__SG_CLOUD_LAST=snapshot;cloudSave();}
+     },1500);
+    },200);
+   }
+  }catch(e){gate.hidden=false;message('تعذر تحميل حسابك: '+e.message)}
+ }
+ client.auth.onAuthStateChange((event,session)=>{if(session?.user)setTimeout(()=>authenticated(session.user),0);else{user=null;profileRow=null;authUserId=null;window.__SG_AUTH_USER_ID=null;gate.hidden=false;account.classList.remove('on');if(channel){client.removeChannel(channel);channel=null}}});
+ client.auth.getSession().then(({data,error})=>{if(error)message(error.message);if(data?.session)authenticated(data.session.user)});
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-act="editProfile"]');if(b){e.preventDefault();e.stopImmediatePropagation();showAccount()}},true);
+ const originalOpen=window.openProfile;document.addEventListener('DOMContentLoaded',()=>{});
+ window.addEventListener('beforeunload',()=>{if(user)cloudSave()});
 })();
 </script>
 </body>
