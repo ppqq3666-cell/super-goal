@@ -1109,5 +1109,76 @@ resize();refresh();try{if(localStorage.getItem('sg_back')==='online'){localStora
 })();
 </script>
 
+
+<style>
+#sgLocaleBtn{background:linear-gradient(120deg,#174f83,#267bb2)!important}
+#sgLocalePanel{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:16px;background:#050820d9}
+#sgLocalePanel.open{display:flex}
+#sgLocaleCard{width:min(520px,100%);max-height:92dvh;overflow:auto;background:linear-gradient(155deg,#17245f,#0c123e);border:2px solid #7a4dff;border-radius:22px;padding:18px;color:#fff;text-align:center}
+#sgLocaleCard h2{color:#ffd23a;margin:4px 0 12px}
+#sgLocaleCard select{width:100%;padding:12px;margin:6px 0 12px;border-radius:11px;background:#101a49;color:#fff;border:1px solid #8292e5;font:inherit}
+#sgCountryGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:8px 0 14px}
+#sgCountryGrid button{padding:9px 4px;background:#202d78;border:2px solid transparent;font-size:13px}
+#sgCountryGrid button.sel{border-color:#ffd23a;background:#5142a0}
+#sgCountryGrid button span{display:block;font-size:24px;margin-bottom:3px}
+#sgLocaleCard .sgLocaleActions{display:flex;gap:8px}#sgLocaleCard .sgLocaleActions button{flex:1}
+</style>
+<button id="sgLocaleBtn" type="button">🌐 اللغة والبلد</button>
+<div id="sgLocalePanel" role="dialog" aria-modal="true" aria-label="Language and country settings">
+ <div id="sgLocaleCard">
+  <h2 id="sgLocaleTitle">🌐 اللغة والبلد</h2>
+  <label id="sgLangLabel" for="sgLangSelect">لغة اللعبة</label>
+  <select id="sgLangSelect">
+   <option value="ar">🇮🇶 العربية</option><option value="en">🇬🇧 English</option><option value="ku">🏳️ کوردی</option><option value="tr">🇹🇷 Türkçe</option><option value="fa">🇮🇷 فارسی</option><option value="fr">🇫🇷 Français</option><option value="es">🇪🇸 Español</option>
+  </select>
+  <div id="sgCountryLabel">اختر علم بلدك</div>
+  <div id="sgCountryGrid"></div>
+  <div class="sgLocaleActions"><button class="green" id="sgLocaleSave">حفظ</button><button id="sgLocaleClose">إغلاق</button></div>
+ </div>
+</div>
+<script>
+(()=> {
+ const countries=[
+  ['IQ','🇮🇶','العراق','Iraq'],['SA','🇸🇦','السعودية','Saudi Arabia'],['EG','🇪🇬','مصر','Egypt'],['JO','🇯🇴','الأردن','Jordan'],
+  ['PS','🇵🇸','فلسطين','Palestine'],['AE','🇦🇪','الإمارات','UAE'],['KW','🇰🇼','الكويت','Kuwait'],['QA','🇶🇦','قطر','Qatar'],
+  ['TR','🇹🇷','تركيا','Türkiye'],['IR','🇮🇷','إيران','Iran'],['MA','🇲🇦','المغرب','Morocco'],['DZ','🇩🇿','الجزائر','Algeria'],
+  ['TN','🇹🇳','تونس','Tunisia'],['FR','🇫🇷','فرنسا','France'],['ES','🇪🇸','إسبانيا','Spain'],['US','🇺🇸','أمريكا','United States'],
+  ['GB','🇬🇧','بريطانيا','United Kingdom'],['DE','🇩🇪','ألمانيا','Germany'],['BR','🇧🇷','البرازيل','Brazil'],['AR','🇦🇷','الأرجنتين','Argentina']
+ ];
+ const dict={
+  en:{'🌐 اللغة والبلد':'🌐 Language & Country','لغة اللعبة':'Game language','اختر علم بلدك':'Choose your country flag','حفظ':'Save','إغلاق':'Close','⚽ ضد الكمبيوتر':'⚽ vs Computer','🌐 أونلاين':'🌐 Online','سهل':'Easy','متوسط':'Medium','صعب':'Hard','🏆 الكأس':'🏆 Cup','🏅 مسيرتي والدوري':'🏅 Career & League','🎯 تحدي التدريب':'🎯 Training Challenge','🛒 المتجر والتطوير':'🛒 Shop & Upgrades','❔ التحكم':'❔ Controls','🏰 القبيلة والدردشة الكتابية':'🏰 Clan & Chat','🤖 تحدي الروبوتات':'🤖 Robot Challenge','🏆 المتصدرون':'🏆 Leaderboard','🎁 المكافأة اليومية +100':'🎁 Daily Reward +100','📋 المهام اليومية':'📋 Daily Missions','→ رجوع':'→ Back','لاعب جديد':'New Player','ملف اللاعب · تعديل الاسم والصورة':'Player profile · Edit name and avatar'},
+  ku:{'🌐 اللغة والبلد':'🌐 زمان و وڵات','لغة اللعبة':'زمانی یاری','اختر علم بلدك':'ئاڵای وڵاتەکەت هەڵبژێرە','حفظ':'پاشەکەوت','إغلاق':'داخستن','⚽ ضد الكمبيوتر':'⚽ دژی کۆمپیوتەر','🌐 أونلاين':'🌐 ئۆنلاین','سهل':'ئاسان','متوسط':'مامناوەند','صعب':'سەخت','🏆 الكأس':'🏆 جام','🏅 مسيرتي والدوري':'🏅 ڕێگای یاریکەر','🎯 تحدي التدريب':'🎯 تاقیکردنەوەی ڕاهێنان','🛒 المتجر والتطوير':'🛒 فرۆشگا و پەرەپێدان','❔ التحكم':'❔ کۆنترۆڵ','🏰 القبيلة والدردشة الكتابية':'🏰 هۆز و چات','🤖 تحدي الروبوتات':'🤖 ڕکابەری ڕۆبۆت','🏆 المتصدرون':'🏆 پێشەنگەکان','🎁 المكافأة اليومية +100':'🎁 دیاری ڕۆژانە +100','📋 المهام اليومية':'📋 ئەرکە ڕۆژانەکان','→ رجوع':'→ گەڕانەوە','لاعب جديد':'یاریکەری نوێ'},
+  tr:{'🌐 اللغة والبلد':'🌐 Dil ve Ülke','لغة اللعبة':'Oyun dili','اختر علم بلدك':'Ülke bayrağını seç','حفظ':'Kaydet','إغلاق':'Kapat','⚽ ضد الكمبيوتر':'⚽ Bilgisayara karşı','🌐 أونلاين':'🌐 Çevrimiçi','سهل':'Kolay','متوسط':'Orta','صعب':'Zor','🏆 الكأس':'🏆 Kupa','🏅 مسيرتي والدوري':'🏅 Kariyer ve Lig','🎯 تحدي التدريب':'🎯 Antrenman','🛒 المتجر والتطوير':'🛒 Mağaza ve Gelişim','❔ التحكم':'❔ Kontroller','🏰 القبيلة والدردشة الكتابية':'🏰 Klan ve Sohbet','🤖 تحدي الروبوتات':'🤖 Robot Mücadelesi','🏆 المتصدرون':'🏆 Liderlik Tablosu','🎁 المكافأة اليومية +100':'🎁 Günlük Ödül +100','📋 المهام اليومية':'📋 Günlük Görevler','→ رجوع':'→ Geri','لاعب جديد':'Yeni Oyuncu'},
+  fa:{'🌐 اللغة والبلد':'🌐 زبان و کشور','لغة اللعبة':'زبان بازی','اختر علم بلدك':'پرچم کشور خود را انتخاب کنید','حفظ':'ذخیره','إغلاق':'بستن','⚽ ضد الكمبيوتر':'⚽ مقابل رایانه','🌐 أونلاين':'🌐 آنلاین','سهل':'آسان','متوسط':'متوسط','صعب':'سخت','🏆 الكأس':'🏆 جام','🏅 مسيرتي والدوري':'🏅 حرفه و لیگ','🎯 تحدي التدريب':'🎯 چالش تمرین','🛒 المتجر والتطوير':'🛒 فروشگاه و ارتقا','❔ التحكم':'❔ کنترل‌ها','🏰 القبيلة والدردشة الكتابية':'🏰 قبیله و گفتگو','🤖 تحدي الروبوتات':'🤖 چالش ربات','🏆 المتصدرون':'🏆 برترین‌ها','🎁 المكافأة اليومية +100':'🎁 پاداش روزانه +100','📋 المهام اليومية':'📋 مأموریت‌های روزانه','→ رجوع':'→ بازگشت','لاعب جديد':'بازیکن جدید'},
+  fr:{'🌐 اللغة والبلد':'🌐 Langue et pays','لغة اللعبة':'Langue du jeu','اختر علم بلدك':'Choisissez votre drapeau','حفظ':'Enregistrer','إغلاق':'Fermer','⚽ ضد الكمبيوتر':'⚽ Contre ordinateur','🌐 أونلاين':'🌐 En ligne','سهل':'Facile','متوسط':'Moyen','صعب':'Difficile','🏆 الكأس':'🏆 Coupe','🏅 مسيرتي والدوري':'🏅 Carrière et ligue','🎯 تحدي التدريب':'🎯 Entraînement','🛒 المتجر والتطوير':'🛒 Boutique','❔ التحكم':'❔ Commandes','🏰 القبيلة والدردشة الكتابية':'🏰 Clan et discussion','🤖 تحدي الروبوتات':'🤖 Défi robots','🏆 المتصدرون':'🏆 Classement','🎁 المكافأة اليومية +100':'🎁 Récompense quotidienne +100','📋 المهام اليومية':'📋 Missions quotidiennes','→ رجوع':'→ Retour','لاعب جديد':'Nouveau joueur'},
+  es:{'🌐 اللغة والبلد':'🌐 Idioma y país','لغة اللعبة':'Idioma del juego','اختر علم بلدك':'Elige la bandera de tu país','حفظ':'Guardar','إغلاق':'Cerrar','⚽ ضد الكمبيوتر':'⚽ Contra computadora','🌐 أونلاين':'🌐 En línea','سهل':'Fácil','متوسط':'Medio','صعب':'Difícil','🏆 الكأس':'🏆 Copa','🏅 مسيرتي والدوري':'🏅 Carrera y liga','🎯 تحدي التدريب':'🎯 Entrenamiento','🛒 المتجر والتطوير':'🛒 Tienda y mejoras','❔ التحكم':'❔ Controles','🏰 القبيلة والدردشة الكتابية':'🏰 Clan y chat','🤖 تحدي الروبوتات':'🤖 Reto de robots','🏆 المتصدرون':'🏆 Clasificación','🎁 المكافأة اليومية +100':'🎁 Recompensa diaria +100','📋 المهام اليومية':'📋 Misiones diarias','→ رجوع':'→ Volver','لاعب جديد':'Jugador nuevo'}
+ };
+ const key='sg_locale_v1';let prefs={lang:'ar',country:'IQ'};
+ try{prefs={...prefs,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(_){}
+ const panel=document.getElementById('sgLocalePanel'),select=document.getElementById('sgLangSelect'),grid=document.getElementById('sgCountryGrid');
+ const langNames={ar:'العربية',en:'English',ku:'کوردی',tr:'Türkçe',fa:'فارسی',fr:'Français',es:'Español'};
+ function countryName(c){return c?(prefs.lang==='ar'?c[2]:c[3]):''}
+ function renderCountries(){grid.innerHTML='';countries.forEach(c=>{const b=document.createElement('button');b.type='button';b.className=c[0]===prefs.country?'sel':'';b.innerHTML='<span>'+c[1]+'</span>'+countryName(c);b.onclick=()=>{prefs.country=c[0];renderCountries()};grid.appendChild(b)})}
+ function translate(){const d=dict[prefs.lang]||{};document.documentElement.lang=prefs.lang;document.documentElement.dir=['ar','fa','ku'].includes(prefs.lang)?'rtl':'ltr';document.getElementById('sgLocaleTitle').textContent=d['🌐 اللغة والبلد']||'🌐 Language & Country';document.getElementById('sgLangLabel').textContent=d['لغة اللعبة']||'Game language';document.getElementById('sgCountryLabel').textContent=d['اختر علم بلدك']||'Choose your country flag';document.getElementById('sgLocaleSave').textContent=d['حفظ']||'Save';document.getElementById('sgLocaleClose').textContent=d['إغلاق']||'Close';
+  const targets=[...document.querySelectorAll('#menuBox button, #top2 button, #online button')];targets.forEach(el=>{if(!el.dataset.sgOriginal)el.dataset.sgOriginal=el.textContent.trim();const original=el.dataset.sgOriginal;el.textContent=d[original]||original});
+  document.querySelectorAll('#diff button').forEach(el=>{const original=el.dataset.sgOriginal||el.textContent.trim();el.dataset.sgOriginal=original;el.textContent=d[original]||original});
+  const profile=document.getElementById('menuPlayerName');if(profile&&!profile.dataset.sgOriginal)profile.dataset.sgOriginal=profile.textContent; if(profile&&d[profile.dataset.sgOriginal])profile.textContent=d[profile.dataset.sgOriginal];
+  const btn=document.getElementById('sgLocaleBtn');if(btn)btn.textContent=(countries.find(c=>c[0]===prefs.country)?.[1]||'🌐')+' '+(d['🌐 اللغة والبلد']||'Language & Country');
+  renderCountries();
+ }
+ select.value=prefs.lang;
+ const open=()=>{select.value=prefs.lang;renderCountries();panel.classList.add('open')};
+ document.getElementById('sgLocaleBtn').onclick=open;
+ document.getElementById('sgLocaleClose').onclick=()=>panel.classList.remove('open');
+ panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open')});
+ select.onchange=()=>{prefs.lang=select.value;translate()};
+ document.getElementById('sgLocaleSave').onclick=()=>{prefs.lang=select.value;try{localStorage.setItem(key,JSON.stringify(prefs))}catch(_){}translate();panel.classList.remove('open');};
+ const menu=document.getElementById('menuBox');if(menu){const anchor=menu.querySelector('h1');const b=document.getElementById('sgLocaleBtn');if(anchor&&b)anchor.insertAdjacentElement('afterend',b)}
+ window.SG_LOCALE={get:()=>({...prefs}),flag:()=>countries.find(c=>c[0]===prefs.country)?.[1]||'🌐'};
+ translate();
+ const observer=new MutationObserver(()=>{if(!panel.classList.contains('open'))translate()});observer.observe(document.getElementById('menuBox'),{childList:true,subtree:true,characterData:true});
+})();
+</script>
+
 </body>
 </html>
